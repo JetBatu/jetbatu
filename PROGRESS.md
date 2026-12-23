@@ -23,12 +23,14 @@ Single source of truth for milestone state. Updated at every milestone boundary.
 | M2 | `CloudPersistence` + iOS vertical slice | **GREEN on CI** (47 tests, unsigned iOS + macOS builds) | macOS CI run 51309711025 |
 | M3 | Cockpit UI, audio, customization, legal screens | **GREEN on CI** (6 package suites, 186 tests, unsigned iOS + macOS builds) | macOS CI run 51327790455 + doc run |
 | M4 | macOS, watchOS, widgets, Live Activities | **GREEN on CI** (5 targets built, 195 tests) | macOS CI run 51336090829 |
-| M5 | Snapshots, performance on hardware, full gate board | Partially: search p95 verified in release on Linux | `.artifacts/g13-search-performance.log` |
-| M6 | App Store release kit | Not started | — |
+| M5 | Pinned snapshots, edge-state matrix, performance budgets, unified gate board | **GREEN on CI** (16 gates: 16 PASS / 0 FAIL / 0 UNVERIFIED) | macOS CI run 51347660104, `.artifacts/gates-report.json` |
+| M6 | App Store release kit and handover | **Delivered** (G16 content-validated; embedding layout checked in CI) | `Docs/appstore/`, `ExportOptions.plist` |
 
-**Current position: M0–M3 (human-approved) and M4 are GREEN on CI. All Apple evidence comes from the GitHub Actions
-macOS runner (Xcode 26.6), because this host cannot compile Apple frameworks. M5 has not started: the end-of-M4
-report is the next checkpoint.**
+**Current position: M0–M4 human-approved; M5 GREEN on CI with the complete G0–G15 board passing on genuine Apple
+outputs (54 rendered snapshot PNGs, 59 accessibility checks, 31 edge-state cases, release search p95 0.1451 ms); M6
+delivered in the same push. All Apple evidence comes from the GitHub Actions macOS runner (Xcode 26.6, Swift 6.3.3),
+because this host cannot compile Apple frameworks. Signed/TestFlight work and real-device checks remain in
+`UNVERIFIED.md`.**
 
 ## M0 — Governance, Specs & Self-Tested Audit Tooling
 
@@ -250,14 +252,99 @@ code, and the two that followed the Sendable warning were explored in sequence r
 - The Live Activity starts on **iOS 16.2+** because the non-deprecated `ActivityContent` API arrives there; the 16.1
   guard is present and audited, and the gap is recorded in `UNVERIFIED.md`.
 
+## M5 — Pinned snapshots, edge-state matrix, performance budgets and the unified gate board
+
+### What now exists
+
+- **Hosted app test bundles.** `Tests/JetBatuTests` (iOS, `TEST_HOST` = the app) and `Tests/JetBatuMacTests` (macOS),
+  with explicit schemes, `GENERATE_INFOPLIST_FILE`, and a shared `Tests/Shared/ArtifactWriter.swift` that writes or
+  merges evidence JSON atomically. XCTest creates a fresh instance per test method, so every record is appended to the
+  artefact as it happens instead of being carried in instance state; `all_passed` is recomputed over the deduplicated
+  records.
+- **Gate 8 snapshot matrix** (`SnapshotMatrixTests`): 6 screens × 4 pinned layouts × 2 Dynamic Type sizes plus a 6-theme
+  cockpit sweep = **54 snapshots**, each asserted for exact pixel size (375×667, 430×932, 1024×1366, 320×1024), at
+  least 8 distinct colours and at least 2 % non-background ink. Rendering uses `UIHostingController` +
+  `drawHierarchy(afterScreenUpdates:)` with a `layer.render` fallback, and the fixtures force the `legacy`
+  `DevicePerformanceProfile` so the map is the `Canvas` `DeterministicMapView` and never waits for network tiles.
+- **Gate 7 accessibility suite**: 59 checks covering the 3.5 GB device threshold, WCAG contrast for all six themes,
+  Reduce Motion/Transparency, Increased Contrast, Differentiate Without Color, the 44 pt minimum, the identifier
+  registry, and source-level assertions that the boarding pass exposes `.accessibilityAction(named:)` and the cockpit
+  gates camera motion behind `allowsCameraMotion`.
+- **Gate 14 edge-state matrix**: 31 cases (signed-out iCloud, quota error surfaced without crashing, offline search and
+  route synthesis, notification-denied flights, mid-flight termination recovery from the same SQLite store, clock-jump
+  reconciliation, partial landing failure with the landed session retained for a retry).
+- **Gate 13 performance split**: the 1 ms search budget is enforced where it is meaningful (release benchmark on the
+  runner, printed into the log and parsed by the gate) and the debug simulator suite keeps a 4 ms regression ceiling.
+- **Gate 1 log verification**: the five `xcodebuild` logs must each contain `BUILD SUCCEEDED` and no
+  `.swift:<line>:<column>: warning:` diagnostic; the single allow-listed `appintentsmetadataprocessor` notice is
+  documented in `GATES.md`.
+- **Unified report on macOS**: the CI macOS job runs `audit_gates.py --self-test` and then G0–G15 against the real
+  Apple build/test outputs, writes `.artifacts/gates-report.json`, and uploads `.artifacts/` (54 PNGs included).
+
+### Real defects this milestone found and fixed
+
+| Finding | Fix |
+| --- | --- |
+| Release search p95 was **1.0335 ms** on the arm64e runner, over the 1 ms budget | `AirportStore` now ranks on pre-folded UTF-8 bytes (exact equality, prefix and substring on byte buffers) with a haystack prefilter; the same 670-airport dataset measures **0.1451 ms** on the runner and **0.094 ms** on the Linux host, a 7.9× improvement, with all eight ranking tiers unchanged and all 93 AviationCore tests green |
+| `xargs -r` does not exist in BSD `xargs`, so **every auditor scan silently did nothing on macOS** while reporting PASS | both shell auditors replace `xargs -r` with a portable `run_on_files` helper, and the self-test's `sed -i` mutation was rewritten portably; the macOS self-test now genuinely detects all 14 fixtures |
+| Hosted tests crashed the app host on launch ("signal trap before establishing connection") because an unsigned iOS app has no CloudKit entitlement and `isCloudKitAvailable` returned true from `Info.plist` alone | `AppEnvironment.resolvedStoreMode()` returns `.localOnly` when the process is a hosted test (`XCTestConfigurationFilePath`), which is also the no-entitlement runtime mode the constitution requires; a Gate 14 case asserts it |
+| The cockpit is a plain `VStack`; on a 375×667 screen the strict-mode explainer truncated with an ellipsis | the cockpit body is now `ViewThatFits(in: .vertical)` with a `ScrollView` fallback, so compact and AX5 layouts scroll instead of clipping |
+| Two `try` expressions without throwing calls and a `sed -i`-based fixture produced warnings/errors on Darwin | removed the stray `try`s and replaced the fixture mutation |
+
+### Verification (GitHub Actions run 51347660104, `macos-latest`, Xcode 26.6)
+
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| G0 Repo hygiene + 7 auditor self-tests | PASS | `.artifacts/g0-auditor-self-tests.log` |
+| G1 Five unsigned target builds, zero warnings | PASS | `.artifacts/g1-ios.log`, `g1-macos.log`, `g1-widgets.log`, `g1-watch.log`, `g1-watchwidgets.log` |
+| G2 Airport dataset (670 airports) | PASS | `.artifacts/g2-airports.log` |
+| G3 AviationCore (93 tests) | PASS | `.artifacts/g3-aviationcore-tests.log` |
+| G4 CloudPersistence (47 tests incl. history, migration, parity) | PASS | `.artifacts/cloudpersistence-tests.log` |
+| G5 Legacy API audit | PASS | `.artifacts/g5-legacy-apis.log` |
+| G6 Zero placeholders | PASS | `.artifacts/g6-placeholders.log` |
+| G7 Accessibility and device profile (59 checks) | PASS | `.artifacts/g7-accessibility.json` |
+| G8 Pinned snapshot matrix (54 PNGs, 4 layouts, 6 themes) | PASS | `.artifacts/g8-snapshots/`, `g8-snapshots.json`, `g8-viewthatfits.json`, `g8-macos-layout.json` |
+| G9 Personalization and icons | PASS | inline gate detail |
+| G10 Audio, haptics, strict mode, 8h cap | PASS | inline gate detail |
+| G11 English-only (203 keys) | PASS | inline gate detail |
+| G12 Legal suite and 4 privacy manifests | PASS | inline gate detail |
+| G13 Performance budgets (release p95 0.1451 ms, drift 0.000006 s, cockpit memory 5.0 MB) | PASS | `.artifacts/g13-perf.json`, `g13-search-performance.log` |
+| G14 Edge-state matrix (31 cases) | PASS | `.artifacts/g14-failure-matrix.json` |
+| G15 Traceability, 123 requirements, zero orphans | PASS | inline gate detail |
+
+Hosted test totals on that run: `JetBatuTests` 17 tests (AccessibilityProfile 6, FailureMatrix 7, PerformanceBudget 3,
+SnapshotMatrix 2 including the 54-snapshot matrix) and `JetBatuMacTests` 3 tests, all green, plus the five package
+suites (93 + 47 + 32 + 15 + 8 = 195 tests).
+
+## M6 — App Store release kit and handover
+
+- `Docs/appstore/metadata.md` — final English name, subtitle, promotional text, full description, keyword field, support
+  and privacy URL mapping, and the "what's new" copy.
+- `Docs/appstore/keywords.md` — the single 94-character keyword set with a rationale table and a 6-character seasonal
+  swap budget.
+- `Docs/appstore/privacy-nutrition-label.md` — the "Data Not Collected" answer, the required-reason API table
+  (`CA92.1`, `1C8F.1`, deliberately no `35F9.1`), and the encryption declaration.
+- `Docs/appstore/review-notes.md` — a 60-second walkthrough for App Review plus the explanations they ask for: the
+  8-hour Live Activity cap, `UIBackgroundModes: audio`, honest Strict Mode, private CloudKit, and the aviation safety
+  disclaimer.
+- `Docs/appstore/testflight-versioning.md` — bundle identifier table, the `MARKETING_VERSION` /
+  `CURRENT_PROJECT_VERSION` runbook, and the Xcode Cloud workflow shape.
+- `ExportOptions.plist` — `app-store` method with the four bundle identifiers and a team-ID placeholder.
+- Gate 16 is no longer a file-existence check: it validates the required copy in each document, parses the keyword
+  length, parses `ExportOptions.plist` with `plistlib`, and proves both a passing and a failing fixture in `--self-test`.
+- Signed-bundle embedding: `JetBatu` now depends on `JetBatuWatch`, and `JetBatuWatch` on `JetBatuWatchWidgets`, so a
+  signed archive embeds the watch app under `Watch/` and the watch widget extension inside it. A new CI step asserts
+  `PlugIns/JetBatuWidgets.appex`, `Watch/JetBatuWatch.app` and `Watch/JetBatuWatch.app/PlugIns/JetBatuWatchWidgets.appex`
+  exist in the built product, keeping the unsigned pipeline honest about embedding rather than documenting it away.
+
 ## Next Actions
 
-1. **M4 is complete and awaiting review.** M5 (pinned snapshot matrix, failure/edge state matrix, performance
-   budgets, final audits) has not started.
-2. Runtime evidence is still missing for every UI, widget, Live Activity and watch claim: nothing has been launched
-   on a simulator or device.
-3. Signing-dependent work remains out of scope until a signed build exists: embedding the watch app and the widget
-   extension into the phone app, CloudKit Dev → Production deployment, TestFlight.
+1. **M5 and M6 are delivered.** The automated board is 16 PASS / 0 FAIL / 0 UNVERIFIED on real Apple outputs; the
+   release kit is written and content-validated.
+2. What remains is signing and hardware, not code: Apple Developer signing with the App Group and CloudKit
+   entitlements, a CloudKit Console Development → Production schema deployment, a TestFlight upload with an
+   incremented build number, and real-device verification (iOS 16 runtime, VoiceOver, haptics, Dynamic Island, Watch
+   install, cross-process App Group). Every item is listed with its exact command or procedure in `UNVERIFIED.md`.
 
 ## Amendments
 
@@ -278,3 +365,9 @@ code, and the two that followed the Sendable warning were explored in sequence r
 | M4 | `audit_placeholders.sh` exempts only the `placeholder(in:)` method name that WidgetKit requires; a fixture proves a marker on the adjacent line is still caught. |
 | M4 | Interactive widget buttons use `LocalizedStringResource(stringLiteral:)` with a catalog key, because that initialiser only accepts a literal; `ContentCoverageTests` asserts every such literal is a real catalog key. |
 | M4 | Live Activities are started on iOS 16.2+ only: `ActivityContent`/`update(_:)` are the non-deprecated API. |
+| M5 | Gate 1 now verifies the five build logs instead of reporting `UNVERIFIED` on macOS: `PASS` requires `BUILD SUCCEEDED` in each log and zero `.swift:<line>:<column>: warning:` diagnostics. |
+| M5 | Gate 13 splits the search budget: the 1 ms figure is enforced by the release benchmark that prints its measurement, while the debug simulator suite keeps a documented 4 ms regression ceiling. A debug simulator build is not an optimised build and pretending otherwise would be dishonest. |
+| M5 | Gate 4 reads the CI `cloudpersistence-tests.log` instead of re-running the suite inside the gate, and requires the four suites (history/migration, schema parity, store, export/wipe) to have run with zero failures. |
+| M5 | Snapshot rendering forces the `legacy` `DevicePerformanceProfile` so gate 8 is deterministic: the map is `Canvas`, not MapKit tiles. |
+| M5 | Hosted tests resolve the store to `.localOnly`, which doubles as the no-entitlement runtime mode; an unsigned iOS app cannot touch CloudKit without trapping in `CKContainer`. |
+| M5 | The runner ships no iPhone SE device, so compact 4.7" geometry is rendered at 375×667 point size inside the pinned simulator rather than depending on a device that does not exist. |

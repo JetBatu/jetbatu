@@ -84,6 +84,7 @@ targets:
       - package: AudioHaptics
       - package: SharedFlightState
       - target: JetBatuWidgets
+      - target: JetBatuWatch
 
   JetBatuMac:
     type: application
@@ -202,6 +203,7 @@ targets:
     dependencies:
       - package: AviationCore
       - package: SharedFlightState
+      - target: JetBatuWatchWidgets
 
   JetBatuWatchWidgets:
     type: app-extension

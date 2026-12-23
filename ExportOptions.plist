@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>method</key>
+	<string>app-store</string>
+	<key>destination</key>
+	<string>export</string>
+	<key>signingStyle</key>
+	<string>manual</string>
+	<key>teamID</key>
+	<string>REPLACE_WITH_APPLE_TEAM_ID</string>
+	<key>uploadSymbols</key>
+	<true/>
+	<key>uploadBitcode</key>
+	<false/>
+	<key>stripSwiftSymbols</key>
+	<true/>
+	<key>manageAppVersionAndBuildNumber</key>
+	<false/>
+	<key>provisioningProfiles</key>
+	<dict>
+		<key>com.jetbatu.app</key>
+		<string>JetBatu App Store</string>
+		<key>com.jetbatu.app.widgets</key>
+		<string>JetBatu Widgets App Store</string>
+		<key>com.jetbatu.app.watchapp</key>
+		<string>JetBatu Watch App Store</string>
+		<key>com.jetbatu.app.watchapp.widgets</key>
+		<string>JetBatu Watch Widgets App Store</string>
+	</dict>
+</dict>
+</plist>

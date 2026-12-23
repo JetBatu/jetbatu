@@ -37,7 +37,7 @@ Total requirements: **123**.
 | REQ-UX-033 | 01-ux.md | `Packages/CockpitDesign/Sources/CockpitDesign/MapSurface.swift` | `unsigned iOS + macOS build (run 51336090829)` | built — globe, split-flap and map camera motion all gated by Reduce Motion |
 | REQ-UX-034 | 01-ux.md | `App/ScreensLibrary.swift` | `unsigned iOS + macOS build (run 51327790455)` | built — every panel uses the opaque palette surface |
 | REQ-UX-035 | 01-ux.md | `Packages/CockpitDesign/Sources/CockpitDesign/Theme.swift`, `App/ScreensLibrary.swift` | `CockpitDesignTests` contrast suite | partial: non-colour cues and contrast maths present; Bold Text not wired |
-| REQ-UX-036 | 01-ux.md | `App` | `Scripts/audit_gates.py --gate G8` | planned — M5: pinned-simulator layout matrix at XS and XXXL |
+| REQ-UX-036 | 01-ux.md | `App` | `Tests/JetBatuTests/SnapshotMatrixTests.swift` → `g8-snapshots.json` | verified: 54 rendered snapshots over 4 pinned layouts at baseline and AX3 |
 | REQ-UX-040 | 01-ux.md | `App/ScreensLibrary.swift` | `unsigned iOS + macOS build (run 51327790455)` | partial: logbook and charts have empty states; an empty search falls back to featured hubs |
 | REQ-UX-041 | 01-ux.md | `App/AppEnvironment.swift` | `unsigned iOS + macOS build (run 51327790455)` | partial: store-status banner only; quota and offline states are not distinguished |
 | REQ-UX-042 | 01-ux.md | `App/ArrivalAlerts.swift` | `unsigned iOS + macOS build (run 51327790455)` | built — denial leaves the timer intact and explains once |
@@ -133,10 +133,26 @@ Total requirements: **123**.
 | REQ-LEGAL-015 | 05-legal.md | `App/Info.plist` | `Scripts/audit_gates.py --gate G12` | verified (plist key present) |
 | REQ-LEGAL-020 | 05-legal.md | `App/Resources/Localizable.xcstrings` | `ContentCoverageTests.testCatalogIsSingleEnglishLocaleWithNamespaceKeys` | verified: single `en` locale, 166 keys |
 | REQ-LEGAL-021 | 05-legal.md | `App/L10n.swift` | `ContentCoverageTests.testScreensReferenceOnlyDeclaredConstants` | partial: every screen constant resolves through `L10n`; the scan covers constants, not raw literals |
-| REQ-LEGAL-030 | 05-legal.md | `Docs/appstore/` | `Scripts/audit_gates.py --gate G16` | planned — M6 |
-| REQ-LEGAL-031 | 05-legal.md | `ExportOptions.plist` | `Scripts/audit_gates.py --gate G16` | planned — M6 |
+| REQ-LEGAL-030 | 05-legal.md | `Docs/appstore/` | `Scripts/audit_gates.py --gate G16` | verified: metadata, keywords, nutrition label, review notes and TestFlight runbook content-validated |
+| REQ-LEGAL-031 | 05-legal.md | `ExportOptions.plist` | `Scripts/audit_gates.py --gate G16` | verified: parsed with plistlib, `app-store` method plus four bundle IDs |
 | REQ-LEGAL-032 | 05-legal.md | `ci_scripts/ci_post_clone.sh` | `Scripts/audit_gates.py --gate G16` | verified (hook present) |
 | REQ-LEGAL-040 | 05-legal.md | `Scripts/audit_gates.py` | `Scripts/audit_gates.py --gate G0` | verified (secret scan) |
+
+## M5 and M6 evidence map
+
+| Artefact | Produced by | Gate |
+| --- | --- | --- |
+| `g8-snapshots/*.png` (54 files) | `JetBatuTests.SnapshotMatrixTests.testPinnedLayoutMatrix` | G8 |
+| `g8-snapshots.json` | same test | G8 |
+| `g8-viewthatfits.json` | `SnapshotMatrixTests.testViewThatFitsCandidatesResolveAtEveryPinnedWidth` | G8 |
+| `g8-macos-layout.json` | `JetBatuMacTests.MacLayoutTests` (3 tests) | G8, G7 |
+| `g7-accessibility.json` (59 checks) | `JetBatuTests.AccessibilityProfileTests` (6 tests) | G7 |
+| `g13-perf.json` | `JetBatuTests.PerformanceBudgetTests` (3 tests) | G13 |
+| `g13-search-performance.log` (release p95) | `AviationCoreTests.AirportSearchTests.testSearchPerformanceBudget` | G13 |
+| `g14-failure-matrix.json` (31 cases) | `JetBatuTests.FailureMatrixTests` (7 tests) | G14 |
+| `gates-report.json` (G0–G16) | `python3 Scripts/audit_gates.py` in the macOS job | all |
+| `Docs/appstore/*.md`, `ExportOptions.plist` | hand-written release kit | G16 |
+| `g1-embedding.log` | CI step after the iOS build (`JetBatu.app/PlugIns`, `JetBatu.app/Watch`) | G1, embedding |
 
 ## Gate Ownership by Milestone
 

@@ -101,6 +101,28 @@ jobs:
             grep -E "(error|warning): " .artifacts/g1-ios.log | sort -u | head -40
             exit 1
           fi
+      - name: Verify the signed-bundle embedding layout
+        run: |
+          set -o pipefail
+          app=$(find "$HOME/Library/Developer/Xcode/DerivedData" -type d -name 'JetBatu.app' \
+            -path '*Debug-iphonesimulator*' -print -quit)
+          if [ -z "$app" ]; then
+            echo "the iOS app product was not found in DerivedData"
+            exit 1
+          fi
+          missing=0
+          for relative in "PlugIns/JetBatuWidgets.appex" "Watch/JetBatuWatch.app" \
+            "Watch/JetBatuWatch.app/PlugIns/JetBatuWatchWidgets.appex"; do
+            if [ -d "$app/$relative" ]; then
+              echo "embedded: $relative"
+            else
+              echo "missing from the app bundle: $relative"
+              missing=1
+            fi
+          done
+          echo "$app" > .artifacts/g1-embedding.log
+          find "$app" -maxdepth 3 \( -name '*.appex' -o -name '*.app' \) >> .artifacts/g1-embedding.log
+          exit $missing
       - name: Build macOS (unsigned)
         run: |
           mkdir -p .artifacts
@@ -178,14 +200,14 @@ jobs:
       - name: Export macOS layout evidence
         if: always()
         run: bash Scripts/export_snapshots.sh macos
-      - name: Unified gate report (G0-G15) on macOS
+      - name: Unified gate report (G0-G16) on macOS
         if: always()
         env:
           JETBATU_LOCAL_ONLY: "1"
         run: |
           set -o pipefail
           python3 Scripts/audit_gates.py --self-test 2>&1 | tee .artifacts/g0-auditor-self-tests-macos.log
-          python3 Scripts/audit_gates.py --gate G0 G1 G2 G3 G4 G5 G6 G7 G8 G9 G10 G11 G12 G13 G14 G15 2>&1 \
+          python3 Scripts/audit_gates.py --gate G0 G1 G2 G3 G4 G5 G6 G7 G8 G9 G10 G11 G12 G13 G14 G15 G16 2>&1 \
             | tee .artifacts/gates-report-macos.log
       - uses: actions/upload-artifact@v4
         if: always()

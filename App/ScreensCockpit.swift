@@ -60,7 +60,7 @@ struct CockpitScreen: View {
 
     private var session: FlightSessionDTO? { environment.activeSession }
 
-    var body: some View {
+    private var content: some View {
         VStack(spacing: 16) {
             if let session, let model {
                 header(session: session)
@@ -85,6 +85,15 @@ struct CockpitScreen: View {
             }
         }
         .padding(20)
+    }
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView {
+                content
+            }
+        }
         .onAppear {
             if model == nil, let session = environment.activeSession {
                 model = CockpitModel(session: session)

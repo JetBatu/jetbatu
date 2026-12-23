@@ -6,6 +6,38 @@ signing). Nothing here may be reported as verified, green, or done.
 Environment of record: Linux 6.18 / Debian 13 x86_64, Swift 6.0.3, Python 3.12. No Apple SDK, no `xcodebuild`,
 no simulator, no signing identity.
 
+## M5/M6 status — the app now runs in a pinned simulator, and here is exactly what that proves
+
+M5 changed the quality of the evidence: the app is **launched** on the pinned `iPhone 17 Pro` / iOS 26.5 simulator
+inside the hosted test bundle, and rendered into 54 PNGs. Run 51347660104 has all sixteen automated gates PASS
+(G0–G15) on Xcode 26.6.
+
+| Now genuinely executed | Evidence |
+| --- | --- |
+| Onboarding, boarding pass, live cockpit, stamp, logbook and statistics rendered at 375×667, 430×932, 1024×1366 and 320×1024, baseline and AX3 | `.artifacts/g8-snapshots/*.png` (54 files) |
+| Six cockpit themes rendered side by side on one screen size | same artefact directory |
+| Full flight loop in a hosted test: plan → board → land → stamp → logbook → statistics | `g14-failure-matrix.json` cases |
+| Mid-flight termination recovery from an identical SQLite store file | `recovery-*` cases |
+| Timer drift, cockpit memory footprint, search timing on the simulator | `g13-perf.json` |
+| Contrast ratios for all six themes, Reduce Motion/Transparency, Increased Contrast, Differentiate Without Color, 44 pt targets | `g7-accessibility.json` (59 checks) |
+| macOS `MacRootView` fitting size at baseline and AX3, `MacSection` shortcuts, menu-bar countdown string | `g8-macos-layout.json` |
+
+### Still not verified (blocking for release, not for code)
+
+| Item | Why | How to close it |
+| --- | --- | --- |
+| iOS 16 / iPadOS 16 runtime | The runner ships only iOS 26.x runtimes; the 16.0 floor is compiled and audited but never executed | Run on an iOS 16 device or an Xcode with an iOS 16 simulator |
+| Signed archive with all four targets | Everything is `CODE_SIGNING_ALLOWED=NO` | `xcodebuild archive -scheme JetBatu -destination 'generic/platform=iOS' -allowProvisioningUpdates` with the team ID, App Group and CloudKit entitlements |
+| CloudKit Development → Production schema | No Developer account is connected to this environment | `CloudKit Console` → deploy `iCloud.com.jetbatu.app` schema, then verify with a signed build on two devices |
+| Live Activity and Dynamic Island runtime | `Activity.request` needs a signed app; the simulator run never starts one | Signed build on an iPhone with Dynamic Island, then a long-haul flight |
+| Widget installs, timelines, `widgetURL` deep links | Extensions are built and now embedded, but never installed or reloaded | Signed build, then add each widget from the gallery |
+| Watch install and `WatchConnectivity` sync | The watch app has never run; the phone log shows `WCErrorCodeDeviceNotPaired` in the simulator, which is expected | Pair a watch (or run the watch simulator alongside a signed phone build) |
+| Cross-process App Group (`group.com.jetbatu.shared`) | macOS uses `$(TeamIdentifierPrefix)…`, which only resolves when signed | Signed build, then write on one platform and read on the other |
+| VoiceOver announcement order, real haptics, real audio output | Automated checks assert the modifiers and the audio graph, not the human experience | Hands-on device pass |
+| Legacy iPhone 8 cold start < 1.2 s and < 150 MB footprint | Only a simulator measurement exists (`cockpit_memory_delta_mb` ≈ 5 MB on the runner) | Instrumented run on the target hardware |
+| Xcode 27 toolchain | The runner provides Xcode 26.6; the App Store submission floor is Xcode 27 | Xcode Cloud with the latest released Xcode |
+| Privacy policy / support URLs are `github.com` links | App Store Connect wants hosted URLs | Publish `Docs/` (for example GitHub Pages) and update the three URLs in `Docs/appstore/metadata.md` |
+
 ## M4 status — five targets compile, nothing has been launched
 
 M4 is GREEN against the GitHub Actions macOS runner (run 51336090829, Xcode 26.6): 195 tests

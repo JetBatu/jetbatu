@@ -17,6 +17,7 @@ import datetime
 import json
 import os
 import platform
+import plistlib
 import re
 import shutil
 import subprocess
@@ -691,13 +692,101 @@ def gate_g15() -> GateResult:
     return GateResult("G15", PASS, f"all {len(requirements)} SPEC requirements traced with zero orphans")
 
 
-def gate_g16() -> GateResult:
-    absent = missing(APPSTORE_FILES)
+G16_REQUIRED_COPY = {
+    "Docs/appstore/metadata.md": (
+        "JetBatu",
+        "Where Focus Takes Flight",
+        "Promotional Text",
+        "Description",
+        "Keywords",
+        "Support URL",
+        "Privacy Policy URL",
+    ),
+    "Docs/appstore/privacy-nutrition-label.md": ("Data Not Collected", "CA92.1", "1C8F.1", "tracking"),
+    "Docs/appstore/review-notes.md": (
+        "eight hour",
+        "UIBackgroundModes",
+        "CloudKit",
+        "Aviation Safety Disclaimer",
+    ),
+    "Docs/appstore/testflight-versioning.md": ("MARKETING_VERSION", "CURRENT_PROJECT_VERSION"),
+}
+
+G16_BUNDLE_IDS = (
+    "com.jetbatu.app",
+    "com.jetbatu.app.widgets",
+    "com.jetbatu.app.watchapp",
+    "com.jetbatu.app.watchapp.widgets",
+)
+
+
+def g16_problems(root: Path) -> list[str]:
+    problems: list[str] = []
+    absent = [name for name in APPSTORE_FILES if not (root / name).exists()]
     if absent:
-        return GateResult("G16", FAIL, f"missing release artifacts: {', '.join(absent)}")
-    if not (REPO_ROOT / "ci_scripts/ci_post_clone.sh").exists():
-        return GateResult("G16", FAIL, "ci_scripts/ci_post_clone.sh is missing")
-    return GateResult("G16", PASS, f"{len(APPSTORE_FILES)} release artifacts and the post-clone hook are present")
+        problems.append(f"missing release artifacts: {', '.join(absent)}")
+    if not (root / "ci_scripts/ci_post_clone.sh").exists():
+        problems.append("ci_scripts/ci_post_clone.sh is missing")
+
+    for name, needles in G16_REQUIRED_COPY.items():
+        path = root / name
+        if not path.exists():
+            continue
+        text = path.read_text(encoding="utf-8", errors="ignore").lower()
+        for needle in needles:
+            if needle.lower() not in text:
+                problems.append(f"{name} does not mention '{needle}'")
+
+    keywords_path = root / "Docs/appstore/keywords.md"
+    if keywords_path.exists():
+        line = next(
+            (row for row in keywords_path.read_text(encoding="utf-8").splitlines() if row.startswith("KEYWORDS:")),
+            None,
+        )
+        if line is None:
+            problems.append("keywords.md carries no KEYWORDS: line")
+        else:
+            value = line[len("KEYWORDS:") :].strip()
+            if len(value) > 100:
+                problems.append(f"the keyword set is {len(value)} characters, over the 100 character limit")
+            if len([term for term in value.split(",") if term.strip()]) < 5:
+                problems.append("the keyword set carries fewer than five terms")
+
+    export_path = root / "ExportOptions.plist"
+    if export_path.exists():
+        try:
+            parsed = plistlib.loads(export_path.read_bytes())
+        except Exception as error:  # noqa: BLE001 - reported as a gate failure
+            problems.append(f"ExportOptions.plist is unreadable: {type(error).__name__}")
+        else:
+            if parsed.get("method") != "app-store":
+                problems.append(f"ExportOptions.plist method is {parsed.get('method')!r}, expected 'app-store'")
+            if not str(parsed.get("teamID", "")).strip():
+                problems.append("ExportOptions.plist carries no teamID placeholder")
+            profiles = parsed.get("provisioningProfiles", {})
+            for bundle_id in G16_BUNDLE_IDS:
+                if bundle_id not in profiles:
+                    problems.append(f"ExportOptions.plist has no provisioning profile entry for {bundle_id}")
+
+    post_clone = root / "ci_scripts/ci_post_clone.sh"
+    if post_clone.exists() and "xcodegen" not in post_clone.read_text(encoding="utf-8", errors="ignore"):
+        problems.append("ci_post_clone.sh never regenerates the project with xcodegen")
+
+    return problems
+
+
+def gate_g16() -> GateResult:
+    problems = g16_problems(REPO_ROOT)
+    if problems:
+        return GateResult("G16", FAIL, "; ".join(problems[:5]))
+    keywords = (REPO_ROOT / "Docs/appstore/keywords.md").read_text(encoding="utf-8")
+    value = next(row[len("KEYWORDS:") :].strip() for row in keywords.splitlines() if row.startswith("KEYWORDS:"))
+    return GateResult(
+        "G16",
+        PASS,
+        f"{len(APPSTORE_FILES)} release artifacts validated: English metadata, {len(value)} character keyword set, "
+        "privacy nutrition label, review notes, TestFlight runbook, ExportOptions with four bundle IDs, post-clone hook",
+    )
 
 
 GATE_RUNNERS: dict[str, Callable[[], GateResult]] = {
@@ -882,6 +971,40 @@ def self_test() -> int:
                              "timer_drift_seconds": 0.1, "cockpit_memory_delta_mb": 40}) != [],
               "the recorded debug ceiling is honoured rather than a hardcoded one")
         check(perf_breaches({}) != [], "missing measurements never pass the budgets")
+
+        store_tree = Path(tempfile.mkdtemp(prefix="jetbatu-appstore-"))
+        try:
+            for relative in APPSTORE_FILES:
+                target = store_tree / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                if relative.endswith(".plist"):
+                    target.write_text(
+                        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                        "<plist version=\"1.0\"><dict>"
+                        "<key>method</key><string>app-store</string>"
+                        "<key>teamID</key><string>TEAM</string>"
+                        "<key>provisioningProfiles</key><dict>"
+                        + "".join(
+                            f"<key>{bundle_id}</key><string>profile</string>" for bundle_id in G16_BUNDLE_IDS
+                        )
+                        + "</dict></dict></plist>\n",
+                        encoding="utf-8",
+                    )
+                elif relative.endswith("keywords.md"):
+                    target.write_text("KEYWORDS: focus,flight,study,logbook,passport\n", encoding="utf-8")
+                else:
+                    needles = G16_REQUIRED_COPY.get(relative, ())
+                    target.write_text("\n".join([relative, *needles, "KEYWORDS: x"]), encoding="utf-8")
+            hook = store_tree / "ci_scripts/ci_post_clone.sh"
+            hook.parent.mkdir(parents=True, exist_ok=True)
+            hook.write_text("xcodegen generate\n", encoding="utf-8")
+            check(g16_problems(store_tree) == [], "a complete release kit passes the G16 content checks")
+            (store_tree / "Docs/appstore/keywords.md").write_text(
+                "KEYWORDS: " + ",".join(f"term{index}" for index in range(24)) + "\n", encoding="utf-8"
+            )
+            check(g16_problems(store_tree) != [], "an over-long keyword set fails the G16 content checks")
+        finally:
+            shutil.rmtree(store_tree, ignore_errors=True)
 
         clean = {label: "** BUILD SUCCEEDED **\n" for label, _ in G1_TARGET_LOGS}
         check(g1_log_failures(clean) == [], "five clean build logs pass the G1 log check")
