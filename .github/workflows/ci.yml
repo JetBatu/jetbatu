@@ -149,6 +149,44 @@ jobs:
             grep -E "(error|warning): " .artifacts/g1-watchwidgets.log | sort -u | head -40
             exit 1
           fi
+      - name: App-hosted iOS tests on the pinned simulator
+        env:
+          JETBATU_LOCAL_ONLY: "1"
+        run: |
+          mkdir -p .artifacts
+          set -o pipefail
+          xcodebuild test -project JetBatu.xcodeproj -scheme JetBatu \
+            -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5' \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | tee .artifacts/ios-app-tests.log \
+            | tail -40
+      - name: Export iOS snapshots and evidence
+        if: always()
+        run: bash Scripts/export_snapshots.sh ios
+      - name: App-hosted macOS tests
+        env:
+          JETBATU_LOCAL_ONLY: "1"
+        run: |
+          set -o pipefail
+          xcodebuild test -project JetBatu.xcodeproj -scheme JetBatuMac \
+            -destination 'platform=macOS' \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | tee .artifacts/macos-app-tests.log \
+            | tail -40
+      - name: Export macOS layout evidence
+        if: always()
+        run: bash Scripts/export_snapshots.sh macos
+      - name: Unified gate report (G0-G15) on macOS
+        if: always()
+        env:
+          JETBATU_LOCAL_ONLY: "1"
+        run: |
+          set -o pipefail
+          python3 Scripts/audit_gates.py --self-test 2>&1 | tee .artifacts/g0-auditor-self-tests-macos.log
+          python3 Scripts/audit_gates.py --gate G0 G1 G2 G3 G4 G5 G6 G7 G8 G9 G10 G11 G12 G13 G14 G15 2>&1 \
+            | tee .artifacts/gates-report-macos.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

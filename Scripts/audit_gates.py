@@ -21,6 +21,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Callable
 
@@ -133,6 +134,17 @@ def shell(script: str, *arguments: str, timeout: int = 1800) -> tuple[int, str]:
     return run(["bash", str(REPO_ROOT / script), *arguments], timeout=timeout)
 
 
+def read_evidence(name: str) -> dict | None:
+    path = ARTIFACTS / name
+    if not path.exists():
+        return None
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return None
+    return loaded if isinstance(loaded, dict) else None
+
+
 def write_log(name: str, content: str) -> str:
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
     path = ARTIFACTS / f"{name}.log"
@@ -204,6 +216,28 @@ def gate_g0() -> GateResult:
     return GateResult("G0", PASS, "hygiene, secret scan and 7 auditor self-tests clean", f"logfile: {log}")
 
 
+G1_TARGET_LOGS = (
+    ("iOS", "g1-ios.log"),
+    ("macOS", "g1-macos.log"),
+    ("JetBatuWidgets", "g1-widgets.log"),
+    ("JetBatuWatch", "g1-watch.log"),
+    ("JetBatuWatchWidgets", "g1-watchwidgets.log"),
+)
+
+COMPILER_WARNING = re.compile(r"\.swift:\d+:\d+: warning: ")
+
+
+def g1_log_failures(logs: dict[str, str]) -> list[str]:
+    failures: list[str] = []
+    for label, text in logs.items():
+        if "BUILD SUCCEEDED" not in text:
+            failures.append(f"{label} did not report BUILD SUCCEEDED")
+        warnings = sorted(set(COMPILER_WARNING.findall(text)))
+        if warnings:
+            failures.append(f"{label} emitted {len(warnings)} compiler warnings")
+    return failures
+
+
 def gate_g1() -> GateResult:
     if sys.platform != "darwin":
         return GateResult(
@@ -218,7 +252,29 @@ def gate_g1() -> GateResult:
     log = write_log("g1-xcodegen", output)
     if code != 0:
         return GateResult("G1", FAIL, "xcodegen generate failed", f"logfile: {log}")
-    return GateResult("G1", UNVERIFIED, "xcodegen succeeded; xcodebuild run with CODE_SIGNING_ALLOWED=NO is CI-only")
+
+    logs: dict[str, str] = {}
+    for label, name in G1_TARGET_LOGS:
+        path = ARTIFACTS / name
+        if not path.exists():
+            return GateResult(
+                "G1",
+                UNVERIFIED,
+                f"xcodegen succeeded; no {name} build log in this run, so the five unsigned builds are unproven",
+            )
+        logs[label] = path.read_text(encoding="utf-8", errors="ignore")
+
+    failures = g1_log_failures(logs)
+    if failures:
+        return GateResult("G1", FAIL, "; ".join(failures[:5]))
+    total = sum(len(text) for text in logs.values())
+    return GateResult(
+        "G1",
+        PASS,
+        f"five unsigned target builds succeeded with zero compiler warnings on "
+        f"{platform.system()} ({total // 1024} KB of build logs)",
+        "artifact: .artifacts/g1-ios.log, g1-macos.log, g1-widgets.log, g1-watch.log, g1-watchwidgets.log",
+    )
 
 
 def gate_g2() -> GateResult:
@@ -292,19 +348,68 @@ def count_matches(pattern: str, root: str, suffixes: tuple[str, ...] = ("swift",
 
 
 def gate_g7() -> GateResult:
-    if sys.platform != "darwin":
+    evidence = read_evidence("g7-accessibility.json")
+    if evidence is None:
         return GateResult(
             "G7",
             UNVERIFIED,
-            "VoiceOver, Dynamic Type, haptics and sub-3.5GB device profiling need a simulator or device",
+            "no g7-accessibility.json yet: the accessibility suite runs as hosted app tests on the macOS runner",
         )
-    return GateResult("G7", UNVERIFIED, "macOS detected; run JetBatuTests Accessibility suite for evidence")
+    checks = evidence.get("checks", [])
+    if not checks:
+        return GateResult("G7", FAIL, "g7-accessibility.json carries no checks")
+    failed = [str(check.get("name")) for check in checks if not check.get("passed")]
+    if failed or not evidence.get("all_passed"):
+        return GateResult("G7", FAIL, f"accessibility checks failed: {', '.join(failed[:6])}")
+    if len(checks) < 30:
+        return GateResult("G7", FAIL, f"only {len(checks)} accessibility checks recorded, expected at least 30")
+    return GateResult(
+        "G7",
+        PASS,
+        f"{len(checks)} accessibility, contrast and device-profile checks passed as hosted app tests",
+        "artifact: .artifacts/g7-accessibility.json",
+    )
 
 
 def gate_g8() -> GateResult:
-    if sys.platform != "darwin":
-        return GateResult("G8", UNVERIFIED, "pinned-simulator snapshots require Xcode and a booted simulator")
-    return GateResult("G8", UNVERIFIED, "macOS detected; run SnapshotTests against the pinned simulator")
+    evidence = read_evidence("g8-snapshots.json")
+    if evidence is None:
+        return GateResult(
+            "G8",
+            UNVERIFIED,
+            "no g8-snapshots.json yet: the pinned-simulator matrix runs in the macOS CI job",
+        )
+    snapshots = evidence.get("snapshots", [])
+    if not snapshots:
+        return GateResult("G8", FAIL, "g8-snapshots.json carries no snapshots")
+    failed = [str(entry.get("file")) for entry in snapshots if not entry.get("passed")]
+    if failed or not evidence.get("all_passed"):
+        return GateResult("G8", FAIL, f"{len(failed)} snapshot assertions failed: {', '.join(failed[:5])}")
+    layouts = sorted({str(entry.get("layout")) for entry in snapshots})
+    if len(layouts) < 4:
+        return GateResult("G8", FAIL, f"expected 4 pinned layouts, found {layouts}")
+    screens = {str(entry.get("screen")) for entry in snapshots}
+    if len(screens) < 7:
+        return GateResult("G8", FAIL, f"expected every screen plus the theme sweep, found {sorted(screens)}")
+    if int(evidence.get("theme_count", 0)) < 6:
+        return GateResult("G8", FAIL, "the theme sweep does not cover all six cockpit themes")
+    directory = ARTIFACTS / "g8-snapshots"
+    pngs = sorted(directory.glob("*.png")) if directory.exists() else []
+    if len(pngs) < len(snapshots):
+        return GateResult("G8", FAIL, f"{len(pngs)} PNG files for {len(snapshots)} snapshot records")
+    fitting = read_evidence("g8-viewthatfits.json")
+    if fitting is None or not fitting.get("all_passed"):
+        return GateResult("G8", FAIL, "the ViewThatFits compact-selection probe did not pass")
+    macos = read_evidence("g8-macos-layout.json")
+    if macos is None or not macos.get("all_passed"):
+        return GateResult("G8", FAIL, "the macOS layout matrix did not pass")
+    return GateResult(
+        "G8",
+        PASS,
+        f"{len(snapshots)} deterministic snapshots over {len(layouts)} pinned layouts and 6 themes, "
+        f"{len(pngs)} PNGs plus the macOS layout matrix",
+        "artifact: .artifacts/g8-snapshots/",
+    )
 
 
 def gate_g9() -> GateResult:
@@ -432,6 +537,22 @@ def gate_g12() -> GateResult:
     return GateResult("G12", PASS, "5 legal screens, 4 privacy manifests, no tracking, encryption declaration clean")
 
 
+PERF_BUDGETS = (
+    ("search_p95_ms", 1.0, "search p95", "ms"),
+    ("timer_drift_seconds", 1.0, "timer drift", "s"),
+    ("cockpit_memory_delta_mb", 150.0, "cockpit memory delta", "MB"),
+)
+
+
+def perf_breaches(evidence: dict) -> list[str]:
+    breaches: list[str] = []
+    for key, budget, label, unit in PERF_BUDGETS:
+        value = float(evidence.get(key, budget * 10))
+        if value >= budget:
+            breaches.append(f"{label} {value:.3f} {unit} over the {budget:g} {unit} budget")
+    return breaches
+
+
 def gate_g13() -> GateResult:
     package = REPO_ROOT / "Packages/AviationCore"
     benchmark = package / "Tests/AviationCoreTests/AirportSearchTests.swift"
@@ -447,21 +568,67 @@ def gate_g13() -> GateResult:
     log = write_log("g13-search-performance", f"{swift}\n\n{output}")
     if code != 0:
         return GateResult("G13", FAIL, "the release-mode search benchmark exceeded its budget", f"logfile: {log}")
-    if sys.platform != "darwin":
+    evidence = read_evidence("g13-perf.json")
+    if evidence is None:
         return GateResult(
             "G13",
             UNVERIFIED,
-            "release-mode search p95 passed under 1 ms; cold-start and cockpit memory budgets need Apple hardware",
+            "release-mode search p95 passed under 1 ms; timer drift and cockpit memory need the hosted app tests",
             f"logfile: {log}",
         )
-    return GateResult("G13", UNVERIFIED, "search p95 passed; run the hardware suite for cold-start and memory",
-                      f"logfile: {log}")
+    search = float(evidence.get("search_p95_ms", 999))
+    drift = float(evidence.get("timer_drift_seconds", 999))
+    memory = float(evidence.get("cockpit_memory_delta_mb", 999))
+    breaches = perf_breaches(evidence)
+    if breaches:
+        return GateResult("G13", FAIL, f"budget breach: {'; '.join(breaches)}", f"logfile: {log}")
+    return GateResult(
+        "G13",
+        PASS,
+        f"search p95 {search:.3f} ms, timer drift {drift:.3f} s, cockpit memory {memory:.1f} MB; "
+        "legacy cold start stays a hardware check",
+        "artifact: .artifacts/g13-perf.json",
+    )
+
+
+G14_REQUIRED = (
+    "icloud-unavailable-detected",
+    "quota-error-describes",
+    "offline-search",
+    "boarding-without-alerts",
+    "recovery-stage",
+    "clock-jump-detected",
+    "partial-failure-session-kept",
+)
 
 
 def gate_g14() -> GateResult:
-    if sys.platform != "darwin":
-        return GateResult("G14", UNVERIFIED, "the failure matrix needs CloudKit states and a simulator")
-    return GateResult("G14", UNVERIFIED, "macOS detected; run EdgeStateTests for evidence")
+    evidence = read_evidence("g14-failure-matrix.json")
+    if evidence is None:
+        return GateResult(
+            "G14",
+            UNVERIFIED,
+            "no g14-failure-matrix.json yet: the edge-state matrix runs as hosted app tests",
+        )
+    cases = evidence.get("cases", [])
+    if not cases:
+        return GateResult("G14", FAIL, "g14-failure-matrix.json carries no cases")
+    failed = [str(case.get("name")) for case in cases if not case.get("passed")]
+    if failed or not evidence.get("all_passed"):
+        return GateResult("G14", FAIL, f"edge cases failed: {', '.join(failed[:6])}")
+    names = {str(case.get("name")) for case in cases}
+    absent = [name for name in G14_REQUIRED if name not in names]
+    if absent:
+        return GateResult("G14", FAIL, f"the matrix is missing required cases: {', '.join(absent)}")
+    if len(cases) < 25:
+        return GateResult("G14", FAIL, f"only {len(cases)} edge cases recorded, expected at least 25")
+    return GateResult(
+        "G14",
+        PASS,
+        f"{len(cases)} edge-state cases passed: signed-out, quota, offline, notifications, "
+        "mid-flight recovery, clock jump and partial save",
+        "artifact: .artifacts/g14-failure-matrix.json",
+    )
 
 
 def gate_g15() -> GateResult:
@@ -547,6 +714,8 @@ def print_board(results: list[GateResult]) -> None:
 
 
 def self_test() -> int:
+    global ARTIFACTS
+
     failures: list[str] = []
 
     def check(condition: bool, label: str) -> None:
@@ -588,6 +757,104 @@ def self_test() -> int:
 
     for marker in ("35F9.1", "systemUptime"):
         check(marker not in "".join(PRIVACY_TARGETS), f"{marker} must not appear in the manifest list")
+
+    saved_artifacts = ARTIFACTS
+    evidence_root = Path(tempfile.mkdtemp(prefix="jetbatu-evidence-"))
+    try:
+        ARTIFACTS = evidence_root
+        for gate in ("G7", "G8", "G14"):
+            check(GATE_RUNNERS[gate]().status == UNVERIFIED, f"{gate} is UNVERIFIED with no evidence file")
+
+        (evidence_root / "g7-accessibility.json").write_text(
+            json.dumps(
+                {
+                    "checks": [{"name": f"check-{index}", "passed": True, "detail": "ok"} for index in range(30)],
+                    "all_passed": True,
+                }
+            ),
+            encoding="utf-8",
+        )
+        check(GATE_RUNNERS["G7"]().status == PASS, "a complete accessibility report passes G7")
+        (evidence_root / "g7-accessibility.json").write_text(
+            json.dumps({"checks": [{"name": "check-0", "passed": False, "detail": "bad"}], "all_passed": False}),
+            encoding="utf-8",
+        )
+        check(GATE_RUNNERS["G7"]().status == FAIL, "a failing accessibility check fails G7")
+
+        layouts = (
+            "iphone-se-375x667",
+            "iphone-large-430x932",
+            "ipad-regular-1024x1366",
+            "ipad-narrow-split-320x1024",
+        )
+        screens = (
+            "onboarding",
+            "boarding-pass",
+            "live-cockpit",
+            "passport-stamp",
+            "logbook",
+            "statistics",
+            "cockpit-theme",
+        )
+        snapshots = [
+            {"file": f"{screen}--{layout}.png", "layout": layout, "screen": screen, "passed": True}
+            for screen in screens
+            for layout in layouts
+        ]
+        folder = evidence_root / "g8-snapshots"
+        folder.mkdir(parents=True, exist_ok=True)
+        for entry in snapshots:
+            (folder / entry["file"]).write_bytes(b"\x89PNG\r\n\x1a\n")
+        (evidence_root / "g8-snapshots.json").write_text(
+            json.dumps({"snapshots": snapshots, "theme_count": 6, "all_passed": True}), encoding="utf-8"
+        )
+        (evidence_root / "g8-viewthatfits.json").write_text(json.dumps({"all_passed": True}), encoding="utf-8")
+        check(GATE_RUNNERS["G8"]().status == FAIL, "G8 fails while the macOS layout matrix is missing")
+        (evidence_root / "g8-macos-layout.json").write_text(json.dumps({"all_passed": True}), encoding="utf-8")
+        check(GATE_RUNNERS["G8"]().status == PASS, "the complete snapshot matrix passes G8")
+        (evidence_root / "g8-viewthatfits.json").write_text(json.dumps({"all_passed": False}), encoding="utf-8")
+        check(GATE_RUNNERS["G8"]().status == FAIL, "a failed ViewThatFits probe fails G8")
+
+        cases = [{"name": name, "passed": True, "detail": "ok"} for name in G14_REQUIRED]
+        (evidence_root / "g14-failure-matrix.json").write_text(
+            json.dumps({"cases": cases, "all_passed": True}), encoding="utf-8"
+        )
+        check(GATE_RUNNERS["G14"]().status == FAIL, "G14 fails when the matrix lacks the required breadth")
+        cases.extend({"name": f"filler-{index}", "passed": True, "detail": "ok"} for index in range(20))
+        (evidence_root / "g14-failure-matrix.json").write_text(
+            json.dumps({"cases": cases, "all_passed": True}), encoding="utf-8"
+        )
+        check(GATE_RUNNERS["G14"]().status == PASS, "the full edge-state matrix passes G14")
+        cases[0]["passed"] = False
+        (evidence_root / "g14-failure-matrix.json").write_text(
+            json.dumps({"cases": cases, "all_passed": False}), encoding="utf-8"
+        )
+        check(GATE_RUNNERS["G14"]().status == FAIL, "a failing edge case fails G14")
+
+        check(perf_breaches({"search_p95_ms": 0.2, "timer_drift_seconds": 0.1, "cockpit_memory_delta_mb": 40}) == [],
+              "budgets inside the limits report no breach")
+        check(len(perf_breaches({"search_p95_ms": 2.0, "timer_drift_seconds": 3.0,
+                                 "cockpit_memory_delta_mb": 400})) == 3,
+              "every exceeded budget is reported")
+        check(perf_breaches({}) != [], "missing measurements never pass the budgets")
+
+        clean = {label: "** BUILD SUCCEEDED **\n" for label, _ in G1_TARGET_LOGS}
+        check(g1_log_failures(clean) == [], "five clean build logs pass the G1 log check")
+        broken = dict(clean)
+        broken["JetBatuWatch"] = "error: cannot find 'X' in scope\n** BUILD FAILED **"
+        check(len(g1_log_failures(broken)) == 1, "a failed target breaks the G1 log check")
+        noisy = dict(clean)
+        noisy["iOS"] = "** BUILD SUCCEEDED **\n/Users/ci/Sources/App/Foo.swift:12:9: warning: unused variable\n"
+        check(len(g1_log_failures(noisy)) == 1, "a compiler warning breaks the G1 log check")
+        allow_listed = dict(clean)
+        allow_listed["iOS"] = (
+            "** BUILD SUCCEEDED **\n"
+            "2026-12-23 13:04:29.324 appintentsmetadataprocessor[4893:20417] warning: Metadata extraction skipped.\n"
+        )
+        check(g1_log_failures(allow_listed) == [], "the appintents processor notice is allow-listed")
+    finally:
+        ARTIFACTS = saved_artifacts
+        shutil.rmtree(evidence_root, ignore_errors=True)
 
     shutil.rmtree(temp, ignore_errors=True)
 

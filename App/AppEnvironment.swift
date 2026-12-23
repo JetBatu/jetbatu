@@ -66,6 +66,8 @@ final class AppEnvironment: ObservableObject {
     let chime = HapticsEngine()
     let audio = AudioMixer()
 
+    var flightLog: FlightLog? { log }
+
     private var log: FlightLog?
     private var store: AirportStore?
     private let sharedStore = ActiveFlightAppGroupStore()
@@ -94,35 +96,47 @@ final class AppEnvironment: ObservableObject {
                 mode: CloudEntitlementProbe.resolvedMode()
             )
             let stack = try await PersistenceStack.make(configuration: configuration)
-            let log = FlightLog(stack: stack)
-            self.log = log
-            self.store = try AirportStore.bundled()
-            self.storeStatus = Self.describe(stack: stack)
-
-            let loadedProfile = try await log.loadProfile()
-            self.profile = loadedProfile
-            if let loadedProfile {
-                self.callsignDraft = loadedProfile.callsign
-                self.homeBaseDraft = loadedProfile.homeBaseIATA
-                self.originIATA = loadedProfile.homeBaseIATA
-                self.customization = CustomizationSelection.fromIndices(
-                    themeIndex: CockpitTheme.allCases.firstIndex { $0.rawValue == loadedProfile.themeName } ?? 5,
-                    coverIndex: loadedProfile.coverIndex,
-                    inkIndex: loadedProfile.stampInkIndex,
-                    aircraftIndex: loadedProfile.aircraftIndex
-                )
-            }
-            await reloadCollections()
-            if let open = try await log.openSession() {
-                self.activeSession = open
-                self.stage = .cockpit
-                return
-            }
-            self.stage = loadedProfile == nil ? .onboarding : .planner
-            if stage == .planner { refreshSuggestions() }
+            try await install(stack: stack)
         } catch {
             self.stage = .failure(Self.describe(error))
         }
+    }
+
+    func install(stack: PersistenceStack) async throws {
+        let log = FlightLog(stack: stack)
+        self.log = log
+        self.store = try AirportStore.bundled()
+        self.storeStatus = Self.describe(stack: stack)
+
+        let loadedProfile = try await log.loadProfile()
+        self.profile = loadedProfile
+        if let loadedProfile {
+            self.callsignDraft = loadedProfile.callsign
+            self.homeBaseDraft = loadedProfile.homeBaseIATA
+            self.originIATA = loadedProfile.homeBaseIATA
+            self.customization = CustomizationSelection.fromIndices(
+                themeIndex: CockpitTheme.allCases.firstIndex { $0.rawValue == loadedProfile.themeName } ?? 5,
+                coverIndex: loadedProfile.coverIndex,
+                inkIndex: loadedProfile.stampInkIndex,
+                aircraftIndex: loadedProfile.aircraftIndex
+            )
+        }
+        await reloadCollections()
+        if let open = try await log.openSession() {
+            self.activeSession = open
+            self.stage = .cockpit
+            return
+        }
+        self.stage = loadedProfile == nil ? .onboarding : .planner
+        if stage == .planner { refreshSuggestions() }
+    }
+
+    func applyDeviceProfile(_ profile: DevicePerformanceProfile) {
+        deviceProfile = profile
+    }
+
+    func applyAccessibilityProfile(_ profile: AccessibilityProfile) {
+        accessibilityProfile = profile
     }
 
     static func describe(stack: PersistenceStack) -> String {

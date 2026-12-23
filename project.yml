@@ -120,6 +120,49 @@ targets:
       - package: AudioHaptics
       - package: SharedFlightState
 
+  JetBatuTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests/JetBatuTests
+      - path: Tests/Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jetbatu.app.tests
+        GENERATE_INFOPLIST_FILE: "YES"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/JetBatu.app/JetBatu"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ENABLE_PREVIEWS: "NO"
+    dependencies:
+      - target: JetBatu
+      - package: AviationCore
+      - package: CloudPersistence
+      - package: CockpitDesign
+      - package: AudioHaptics
+      - package: SharedFlightState
+
+  JetBatuMacTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests/JetBatuMacTests
+      - path: Tests/Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jetbatu.app.mactests
+        GENERATE_INFOPLIST_FILE: "YES"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/JetBatu.app/Contents/MacOS/JetBatu"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        ENABLE_PREVIEWS: "NO"
+    dependencies:
+      - target: JetBatuMac
+      - package: AviationCore
+      - package: CloudPersistence
+      - package: CockpitDesign
+      - package: AudioHaptics
+      - package: SharedFlightState
+
   JetBatuWidgets:
     type: app-extension
     platform: iOS
@@ -179,3 +222,43 @@ targets:
           - group.com.jetbatu.shared
     dependencies:
       - package: SharedFlightState
+
+schemes:
+  JetBatu:
+    build:
+      targets:
+        JetBatu: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: false
+      targets:
+        - JetBatuTests
+    archive:
+      config: Release
+  JetBatuMac:
+    build:
+      targets:
+        JetBatuMac: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: false
+      targets:
+        - JetBatuMacTests
+    archive:
+      config: Release
+  JetBatuWidgets:
+    build:
+      targets:
+        JetBatuWidgets: all
+  JetBatuWatch:
+    build:
+      targets:
+        JetBatuWatch: all
+  JetBatuWatchWidgets:
+    build:
+      targets:
+        JetBatuWatchWidgets: all
