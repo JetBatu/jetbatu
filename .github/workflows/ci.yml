@@ -78,6 +78,12 @@ jobs:
         run: |
           set -o pipefail
           swift test --package-path Packages/SharedFlightState 2>&1 | tee -a .artifacts/sharedflightstate-tests.log
+      - name: List simulator runtimes and devices
+        run: |
+          mkdir -p .artifacts
+          xcodebuild -showsdks | tee .artifacts/sdks.log
+          xcrun simctl list runtimes | tee .artifacts/sim-runtimes.log
+          xcrun simctl list devices available | tee .artifacts/sim-devices.log
       - name: Install xcodegen
         run: brew install xcodegen
       - name: Generate project
