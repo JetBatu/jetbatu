@@ -24,30 +24,40 @@
 
         var body: some Commands {
             CommandGroup(replacing: .newItem) {
-                Button(Text(key: L10n.shortcutNewFlight)) {
+                Button {
                     environment.startNewFlight()
+                } label: {
+                    Text(key: L10n.shortcutNewFlight)
                 }
                 .keyboardShortcut("n", modifiers: .command)
 
-                Button(Text(key: L10n.shortcutToggle)) {
+                Button {
                     environment.toggleFocusPause()
+                } label: {
+                    Text(key: L10n.shortcutToggle)
                 }
                 .keyboardShortcut(.space, modifiers: [])
                 .disabled(environment.activeSession == nil)
             }
             CommandMenu(Text(key: L10n.cockpitTitle)) {
-                Button(Text(key: L10n.menubarPause)) {
+                Button {
                     environment.pauseFocus()
+                } label: {
+                    Text(key: L10n.menubarPause)
                 }
                 .disabled(environment.activeSession == nil || environment.isFocusPaused)
 
-                Button(Text(key: L10n.menubarResume)) {
+                Button {
                     environment.resumeFocus()
+                } label: {
+                    Text(key: L10n.menubarResume)
                 }
                 .disabled(environment.activeSession == nil || !environment.isFocusPaused)
 
-                Button(Text(key: L10n.menubarLand)) {
+                Button {
                     environment.landNow()
+                } label: {
+                    Text(key: L10n.menubarLand)
                 }
                 .disabled(environment.activeSession == nil)
             }
@@ -63,19 +73,37 @@
                 Text(verbatim: "\(session.originIATA) ✈ \(session.destinationIATA) \(menuBarCountdown(for: session))")
                 Divider()
                 if environment.isFocusPaused {
-                    Button(Text(key: L10n.menubarResume)) { environment.resumeFocus() }
+                    Button {
+                        environment.resumeFocus()
+                    } label: {
+                        Text(key: L10n.menubarResume)
+                    }
                 } else {
-                    Button(Text(key: L10n.menubarPause)) { environment.pauseFocus() }
+                    Button {
+                        environment.pauseFocus()
+                    } label: {
+                        Text(key: L10n.menubarPause)
+                    }
                 }
-                Button(Text(key: L10n.menubarLand)) { environment.landNow() }
+                Button {
+                    environment.landNow()
+                } label: {
+                    Text(key: L10n.menubarLand)
+                }
             } else {
                 Text(key: L10n.menubarIdle)
-                Button(Text(key: L10n.shortcutNewFlight)) { environment.startNewFlight() }
+                Button {
+                    environment.startNewFlight()
+                } label: {
+                    Text(key: L10n.shortcutNewFlight)
+                }
             }
             Divider()
-            Button(Text(key: L10n.menubarOpen)) {
+            Button {
                 NSApp.activate(ignoringOtherApps: true)
                 NSApp.windows.first?.makeKeyAndOrderFront(nil)
+            } label: {
+                Text(key: L10n.menubarOpen)
             }
         }
 
