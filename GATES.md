@@ -30,7 +30,7 @@ A gate is never reported `PASS` on the strength of file presence alone when an e
 | G10 | Audio, haptics, strict mode, 8h Live Activity cap | `xcodebuild test` + audit | mixed |
 | G11 | English-only | `python3 Scripts/audit_gates.py --gate G11` | Linux + macOS |
 | G12 | Legal suite & per-target privacy manifests | `python3 Scripts/audit_gates.py --gate G12` | Linux + macOS |
-| G13 | Performance budgets | `swift test -c release` (search p95) + `PerformanceBudgetTests` → `g13-perf.json` | mixed |
+| G13 | Performance budgets | `swift test -c release --filter AirportSearchTests` (1 ms search p95, authoritative) + `PerformanceBudgetTests` → `g13-perf.json` (drift, memory, debug ceiling) | mixed |
 | G14 | Failure & edge state matrix | `xcodebuild test -only-testing:JetBatuTests/FailureMatrixTests` → `g14-failure-matrix.json` | macOS only |
 | G15 | Traceability | `python3 Scripts/audit_gates.py --gate G15` | Linux + macOS |
 | G16 | App Store release kit | `python3 Scripts/audit_gates.py --gate G16` | Linux + macOS |
@@ -80,6 +80,19 @@ warning text is never allowlisted.
 | Warning text | Reason |
 | --- | --- |
 | `appintentsmetadataprocessor[...] warning: Metadata extraction skipped. No AppIntents.framework dependency found.` | Emitted by Apple's own metadata tool for targets that link no `AppIntents` framework; it is not a compiler diagnostic and cannot be fixed in source. Confirmed unchanged across runs 51337302233, 51338731085 and the M5 runs. |
+
+## Performance Budget Split (Gate 13)
+
+The constitution sets the search budget at **p95 < 1 ms**. That number is only meaningful on an optimised build, so
+gate 13 enforces it twice, with distinct roles:
+
+| Measurement | Where it runs | Ceiling | Role |
+| --- | --- | --- | --- |
+| Release search p95 | `swift test -c release --filter AirportSearchTests` on the runner (`search p95 X ms` is printed into `.artifacts/g13-search-performance.log`) | **1 ms** | the authoritative budget |
+| Debug search p95 | hosted `JetBatuTests.PerformanceBudgetTests` in the simulator | 4 ms | regression ceiling only, because a debug simulator build is not an optimised build |
+| Timer drift | hosted `PerformanceBudgetTests` | 1 s | monotonic `ContinuousClock` drift |
+| Cockpit memory delta | hosted `PerformanceBudgetTests` | 150 MB | lightweight-profile footprint |
+| Legacy cold start | real iPhone 8 | 1.2 s | hardware-only, tracked in `UNVERIFIED.md` |
 
 ## Pinned Simulator Destinations (Gate 8)
 

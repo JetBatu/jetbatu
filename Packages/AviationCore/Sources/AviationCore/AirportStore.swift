@@ -59,12 +59,13 @@ public struct AirportStore: Sendable {
 
     private struct SearchEntry: Sendable {
         let airport: Airport
-        let foldedCode: String
-        let foldedICAO: String
-        let foldedName: String
-        let foldedCity: String
-        let nameWords: [String]
-        let cityWords: [String]
+        let code: [UInt8]
+        let icao: [UInt8]
+        let name: [UInt8]
+        let city: [UInt8]
+        let nameSpaced: [UInt8]
+        let citySpaced: [UInt8]
+        let haystack: [UInt8]
     }
 
     public init(dataset: AirportDataset) {
@@ -76,17 +77,20 @@ public struct AirportStore: Sendable {
         entries.reserveCapacity(dataset.airports.count)
         for airport in dataset.airports {
             index[airport.iata.uppercased()] = airport
-            let foldedName = TextFolding.fold(airport.name)
-            let foldedCity = TextFolding.fold(airport.city)
+            let code = Array(TextFolding.fold(airport.iata).utf8)
+            let icao = Array(TextFolding.fold(airport.icao).utf8)
+            let name = Array(TextFolding.fold(airport.name).utf8)
+            let city = Array(TextFolding.fold(airport.city).utf8)
             entries.append(
                 SearchEntry(
                     airport: airport,
-                    foldedCode: TextFolding.fold(airport.iata),
-                    foldedICAO: TextFolding.fold(airport.icao),
-                    foldedName: foldedName,
-                    foldedCity: foldedCity,
-                    nameWords: TextFolding.words(in: foldedName),
-                    cityWords: TextFolding.words(in: foldedCity)
+                    code: code,
+                    icao: icao,
+                    name: name,
+                    city: city,
+                    nameSpaced: [UInt8(32)] + name + [UInt8(32)],
+                    citySpaced: [UInt8(32)] + city + [UInt8(32)],
+                    haystack: name + [UInt8(1)] + city + [UInt8(1)] + code + [UInt8(1)] + icao
                 )
             )
         }
@@ -158,8 +162,11 @@ public struct AirportStore: Sendable {
         let folded = TextFolding.fold(query.trimmingCharacters(in: .whitespacesAndNewlines))
         guard !folded.isEmpty, limit > 0 else { return [] }
         var matches: [AirportSearchMatch] = []
+        let needle = Array(folded.utf8)
+        let wordPrefixNeedle: [UInt8] = [UInt8(32)] + needle
         for entry in searchEntries {
-            guard let rank = rank(entry: entry, query: folded) else { continue }
+            guard Self.containsBytes(entry.haystack, needle) else { continue }
+            guard let rank = rank(entry: entry, needle: needle, wordPrefixNeedle: wordPrefixNeedle) else { continue }
             matches.append(AirportSearchMatch(airport: entry.airport, rank: rank))
         }
         matches.sort { first, second in
@@ -169,16 +176,45 @@ public struct AirportStore: Sendable {
         return Array(matches.prefix(limit))
     }
 
-    private func rank(entry: SearchEntry, query: String) -> Int? {
-        if entry.foldedCode == query { return 0 }
-        if entry.foldedICAO == query { return 1 }
-        if entry.foldedCode.hasPrefix(query) { return 2 }
-        if entry.foldedCity.hasPrefix(query) { return 3 }
-        if entry.foldedName.hasPrefix(query) { return 4 }
-        if entry.cityWords.contains(where: { $0.hasPrefix(query) }) { return 5 }
-        if entry.nameWords.contains(where: { $0.hasPrefix(query) }) { return 6 }
-        if entry.foldedName.contains(query) { return 7 }
-        if entry.foldedCity.contains(query) { return 8 }
+    static func hasPrefixBytes(_ haystack: [UInt8], _ needle: [UInt8]) -> Bool {
+        guard haystack.count >= needle.count else { return false }
+        var index = 0
+        while index < needle.count {
+            if haystack[index] != needle[index] { return false }
+            index += 1
+        }
+        return true
+    }
+
+    static func containsBytes(_ haystack: [UInt8], _ needle: [UInt8]) -> Bool {
+        let length = needle.count
+        guard length > 0 else { return true }
+        guard haystack.count >= length else { return false }
+        let limit = haystack.count - length
+        var start = 0
+        while start <= limit {
+            if haystack[start] == needle[0] {
+                var offset = 1
+                while offset < length, haystack[start + offset] == needle[offset] {
+                    offset += 1
+                }
+                if offset == length { return true }
+            }
+            start += 1
+        }
+        return false
+    }
+
+    private func rank(entry: SearchEntry, needle: [UInt8], wordPrefixNeedle: [UInt8]) -> Int? {
+        if entry.code == needle { return 0 }
+        if entry.icao == needle { return 1 }
+        if Self.hasPrefixBytes(entry.code, needle) { return 2 }
+        if Self.hasPrefixBytes(entry.city, needle) { return 3 }
+        if Self.hasPrefixBytes(entry.name, needle) { return 4 }
+        if Self.containsBytes(entry.citySpaced, wordPrefixNeedle) { return 5 }
+        if Self.containsBytes(entry.nameSpaced, wordPrefixNeedle) { return 6 }
+        if Self.containsBytes(entry.name, needle) { return 7 }
+        if Self.containsBytes(entry.city, needle) { return 8 }
         return nil
     }
 

@@ -88,7 +88,7 @@ final class DestinationSuggestionTests: XCTestCase {
     func testEasterIslandStillProducesSixRoutes() throws {
         let store = try AirportStore.bundled()
         let easterIsland = try XCTUnwrap(store.airport(withIATA: "IPC"))
-        let suggestions = try store.suggestions(origin: easterIsland, targetMinutes: 600, speedMode: .standard)
+        let suggestions = store.suggestions(origin: easterIsland, targetMinutes: 600, speedMode: .standard)
         XCTAssertEqual(suggestions.airports.count, 6)
         XCTAssertFalse(suggestions.airports.contains { $0.iata == "IPC" })
         for airport in suggestions.airports {
@@ -99,7 +99,7 @@ final class DestinationSuggestionTests: XCTestCase {
     func testSvalbardIsAlsoIsolatedEnoughToFallBackOrExpand() throws {
         let store = try AirportStore.bundled()
         let svalbard = try XCTUnwrap(store.airport(withIATA: "LYR"))
-        let suggestions = try store.suggestions(origin: svalbard, targetMinutes: 240, speedMode: .standard)
+        let suggestions = store.suggestions(origin: svalbard, targetMinutes: 240, speedMode: .standard)
         XCTAssertEqual(suggestions.airports.count, 6)
         XCTAssertFalse(suggestions.airports.contains { $0.iata == "LYR" })
     }

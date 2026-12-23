@@ -102,6 +102,14 @@ final class AirportSearchTests: XCTestCase {
         #else
         let budget = 0.001
         #endif
+        print(
+            String(
+                format: "search p95 %.4f ms (budget %.1f ms, %d samples)",
+                p95 * 1000,
+                budget * 1000,
+                durations.count
+            )
+        )
         XCTAssertLessThan(p95, budget, "search p95 was \(p95 * 1000) ms")
     }
 }

@@ -78,8 +78,14 @@ final class AccessibilityProfileTests: XCTestCase {
         expect("standard-motion-map", standard.allowsMapFlyoverMotion, "flyover on by default")
         expect(
             "reduce-transparency-falls-back",
-            reduced.allowsTranslucency(device: .make(totalMemoryBytes: 8_000_000_000)) == false,
+            AccessibilityProfile(reduceTransparency: true)
+                .allowsTranslucency(device: .make(totalMemoryBytes: 8_000_000_000)) == false,
             "translucency disabled when Reduce Transparency is on"
+        )
+        expect(
+            "standard-transparency-on-capable-device",
+            standard.allowsTranslucency(device: .make(totalMemoryBytes: 8_000_000_000)),
+            "translucency kept when the user has not asked for opaque surfaces"
         )
     }
 

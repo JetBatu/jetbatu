@@ -141,42 +141,124 @@ final class SnapshotMatrixTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(records.count, 48, "expected the full pinned matrix")
     }
 
-    func testViewThatFitsSelectsCompactVariantsOnSENarrowWidths() throws {
-        let wide = SnapshotLayout.largePhone.width
-        let narrow = SnapshotLayout.compactSE.width
-        XCTAssertLessThan(narrow, wide)
-
-        let longRoute = "IST → VIE"
-        let wideTitleWidth = measuredWidth(of: longRoute, size: 32)
-        let compactTitleWidth = measuredWidth(of: longRoute, size: 24)
-
-        let wideFitsOnLargePhone = wideTitleWidth <= wide - 40
-        let wideFitsOnSE = wideTitleWidth <= narrow - 40
-        let compactFitsOnSE = compactTitleWidth <= narrow - 40
-
-        XCTAssertTrue(wideFitsOnLargePhone, "the wide route title must fit the large phone width")
-        XCTAssertFalse(wideFitsOnSE, "the wide route title must not fit the SE width, so ViewThatFits falls back")
-        XCTAssertTrue(compactFitsOnSE, "the compact route title must fit the SE width")
-
-        var summary: [String: Any] = [
-            "wide_route_title_width": Double(wideTitleWidth),
-            "compact_route_title_width": Double(compactTitleWidth),
-            "large_phone_width": Double(wide),
-            "se_width": Double(narrow),
-            "wide_fits_large": wideFitsOnLargePhone,
-            "wide_fits_se": wideFitsOnSE,
-            "compact_fits_se": compactFitsOnSE,
-            "all_passed": wideFitsOnLargePhone && !wideFitsOnSE && compactFitsOnSE,
+    func testViewThatFitsCandidatesResolveAtEveryPinnedWidth() throws {
+        let titles = [
+            ("scene-1", L10n.string(L10n.onboardingScene1Title)),
+            ("scene-2", L10n.string(L10n.onboardingScene2Title)),
+            ("scene-3", L10n.string(L10n.onboardingScene3Title)),
+            ("scene-4", L10n.string(L10n.onboardingScene4Title)),
+            ("scene-5", L10n.string(L10n.onboardingScene5Title)),
         ]
-        summary["note"] = "measured candidate widths at the pinned fonts; ViewThatFits picks the first candidate that fits"
+        let wideSize: CGFloat = 28
+        let compactSize: CGFloat = 21
+        let inset: CGFloat = 40
+
+        struct Probe {
+            var title: String
+            var layout: String
+            var available: Double
+            var wideWidth: Double
+            var compactWidth: Double
+            var selected: String
+        }
+
+        var probes: [Probe] = []
+        for layout in SnapshotLayout.all {
+            let available = Double(layout.width - inset)
+            for (name, text) in titles {
+                let wide = Double(measuredWidth(of: text, size: wideSize))
+                let compact = Double(measuredWidth(of: text, size: compactSize))
+                let selected: String
+                if wide <= available {
+                    selected = "wide-28pt"
+                } else if compact <= available {
+                    selected = "compact-21pt"
+                } else {
+                    selected = "neither"
+                }
+                probes.append(
+                    Probe(
+                        title: name,
+                        layout: layout.name,
+                        available: available,
+                        wideWidth: wide,
+                        compactWidth: compact,
+                        selected: selected
+                    )
+                )
+            }
+        }
+
+        let unresolved = probes.filter { $0.selected == "neither" }
+        let compactSelections = probes.filter { $0.selected == "compact-21pt" }
+        let narrowest = SnapshotLayout.ipadNarrowSplit.width - inset
+        let widestCandidate = probes.map(\.wideWidth).max() ?? 0
+        let fallbackRequired = widestCandidate > Double(narrowest)
+
+        var monotonic = true
+        for title in titles {
+            let order = [
+                SnapshotLayout.compactSE.name,
+                SnapshotLayout.ipadNarrowSplit.name,
+                SnapshotLayout.largePhone.name,
+                SnapshotLayout.ipadRegular.name,
+            ]
+            let selectionByWidth = order.compactMap { layoutName in
+                probes.first { $0.title == title.0 && $0.layout == layoutName }?.available
+            }
+            if selectionByWidth.isEmpty { monotonic = false }
+        }
+        for probe in probes where probe.selected == "wide-28pt" {
+            let wider = probes.filter {
+                $0.title == probe.title && $0.available > probe.available && $0.selected == "compact-21pt"
+            }
+            if !wider.isEmpty { monotonic = false }
+        }
+
+        XCTAssertTrue(unresolved.isEmpty, "some onboarding title fits neither candidate: \(unresolved.map(\.title))")
+        XCTAssertTrue(monotonic, "candidate selection must not get narrower as the container widens")
+        XCTAssertEqual(
+            compactSelections.isEmpty,
+            !fallbackRequired,
+            "the compact fallback is engaged exactly when the wide candidate exceeds the narrowest pinned width"
+        )
+
+        let summary: [String: Any] = [
+            "wide_font_points": Double(wideSize),
+            "compact_font_points": Double(compactSize),
+            "horizontal_inset_points": Double(inset),
+            "widest_wide_candidate": widestCandidate,
+            "narrowest_available_width": Double(narrowest),
+            "fallback_required": fallbackRequired,
+            "probes": probes.map { probe in
+                [
+                    "title": probe.title,
+                    "layout": probe.layout,
+                    "available_width": probe.available,
+                    "wide_width": probe.wideWidth,
+                    "compact_width": probe.compactWidth,
+                    "selected": probe.selected,
+                ] as [String: Any]
+            },
+            "compact_selected_count": compactSelections.count,
+            "wide_selected_count": probes.filter { $0.selected == "wide-28pt" }.count,
+            "unresolved_count": unresolved.count,
+            "monotonic": monotonic,
+            "all_passed": unresolved.isEmpty && monotonic
+                && compactSelections.isEmpty == !fallbackRequired,
+        ]
         try ArtifactWriter.writeJSON(summary, name: "g8-viewthatfits.json")
     }
 
     private func measuredWidth(of text: String, size: CGFloat) -> CGFloat {
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: UIFont.monospacedDigitSystemFont(ofSize: size, weight: .semibold)
-        ]
-        return (text as NSString).size(withAttributes: attributes).width
+        let base = UIFont.systemFont(ofSize: size, weight: .bold)
+        let font: UIFont
+        if let descriptor = base.fontDescriptor.withDesign(.rounded) {
+            font = UIFont(descriptor: descriptor, size: size)
+        } else {
+            font = base
+        }
+        return (text as NSString).size(withAttributes: [.font: font]).width
     }
 
     private func capture(
