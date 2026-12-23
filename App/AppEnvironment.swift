@@ -409,6 +409,28 @@ final class AppEnvironment: ObservableObject {
         Task { await persistCustomization() }
     }
 
+    func saveProfileEdits() async {
+        guard let log else { return }
+        var draft = profile ?? PilotProfileDTO.initial(callsign: "Pilot", homeBaseIATA: "LHR")
+        let trimmed = callsignDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        draft.callsign = trimmed.isEmpty ? "Pilot" : String(trimmed.prefix(24))
+        draft.homeBaseIATA = homeBaseDraft.isEmpty ? "LHR" : homeBaseDraft
+        draft.themeName = customization.theme.rawValue
+        draft.coverIndex = customization.coverIndex
+        draft.stampInkIndex = customization.inkIndex
+        draft.aircraftIndex = customization.aircraftIndex
+        draft.updatedAt = Date()
+        do {
+            profile = try await log.saveProfile(draft)
+            callsignDraft = draft.callsign
+            originIATA = draft.homeBaseIATA
+            refreshSuggestions()
+            message = L10n.string(L10n.settingsSaved)
+        } catch {
+            message = Self.describe(error)
+        }
+    }
+
     func persistCustomization() async {
         guard let log, var profile else { return }
         profile.themeName = customization.theme.rawValue

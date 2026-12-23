@@ -139,22 +139,13 @@ struct StatisticsScreen: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
-                    HStack(spacing: 12) {
-                        StatisticTile(
-                            value: "\(environment.sessions.count)",
-                            captionKey: L10n.statisticsFlights,
-                            palette: environment.palette
-                        )
-                        StatisticTile(
-                            value: "\(totalMinutes)",
-                            captionKey: L10n.statisticsMinutes,
-                            palette: environment.palette
-                        )
-                        StatisticTile(
-                            value: "\(environment.stamps.count)",
-                            captionKey: L10n.statisticsStamps,
-                            palette: environment.palette
-                        )
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 12) {
+                            tiles
+                        }
+                        VStack(spacing: 10) {
+                            tiles
+                        }
                     }
 
                     if buckets.isEmpty {
@@ -203,6 +194,24 @@ struct StatisticsScreen: View {
             }
         }
         .accessibilityIdentifier(AccessibilityIdentifier.statisticsRoot)
+    }
+    @ViewBuilder
+    private var tiles: some View {
+        StatisticTile(
+            value: "\(environment.sessions.count)",
+            captionKey: L10n.statisticsFlights,
+            palette: environment.palette
+        )
+        StatisticTile(
+            value: "\(totalMinutes)",
+            captionKey: L10n.statisticsMinutes,
+            palette: environment.palette
+        )
+        StatisticTile(
+            value: "\(environment.stamps.count)",
+            captionKey: L10n.statisticsStamps,
+            palette: environment.palette
+        )
     }
 }
 
@@ -442,6 +451,36 @@ struct SettingsScreen: View {
                         Text(key: L10n.statisticsTitle)
                     }
                     .frame(minHeight: 44)
+                }
+
+                Section {
+                    TextField(L10n.string(L10n.onboardingCallsignLabel), text: $environment.callsignDraft)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(minHeight: 44)
+
+                    Picker(selection: $environment.homeBaseDraft) {
+                        ForEach(environment.featuredHomeBaseGroups()) { group in
+                            Section {
+                                ForEach(group.airports) { airport in
+                                    Text("\(airport.iata) · \(airport.city)").tag(airport.iata)
+                                }
+                            } header: {
+                                Text(key: group.region.titleKey)
+                            }
+                        }
+                    } label: {
+                        Text(key: L10n.onboardingHomeBaseLabel)
+                    }
+                    .frame(minHeight: 44)
+
+                    Button {
+                        Task { await environment.saveProfileEdits() }
+                    } label: {
+                        Text(key: L10n.settingsSave)
+                            .frame(minHeight: 44)
+                    }
+                } header: {
+                    Text(key: L10n.settingsProfile)
                 }
 
                 Section {

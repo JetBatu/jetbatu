@@ -90,32 +90,57 @@ struct CockpitScreen: View {
     }
 
     private func header(session: FlightSessionDTO) -> some View {
-        VStack(spacing: 4) {
-            Text("\(session.originIATA) → \(session.destinationIATA)")
-                .font(.title2.weight(.semibold))
-                .monospacedDigit()
-                .foregroundColor(environment.palette.primaryText.color)
-            Text(key: session.speedMode == SpeedMode.supersonic.rawValue
-                ? L10n.cockpitSpeedSupersonic
-                : L10n.cockpitSpeedStandard)
-                .font(.footnote)
-                .foregroundColor(environment.palette.secondaryText.color)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                routeTitle(session: session)
+                speedLabel(session: session)
+            }
+            VStack(spacing: 4) {
+                routeTitle(session: session)
+                speedLabel(session: session)
+            }
         }
+    }
+
+    private func routeTitle(session: FlightSessionDTO) -> some View {
+        Text("\(session.originIATA) → \(session.destinationIATA)")
+            .font(.title2.weight(.semibold))
+            .monospacedDigit()
+            .foregroundColor(environment.palette.primaryText.color)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+    }
+
+    private func speedLabel(session: FlightSessionDTO) -> some View {
+        Text(key: session.speedMode == SpeedMode.supersonic.rawValue
+            ? L10n.cockpitSpeedSupersonic
+            : L10n.cockpitSpeedStandard)
+            .font(.footnote)
+            .foregroundColor(environment.palette.secondaryText.color)
+            .lineLimit(2)
     }
 
     private func timerBlock(model: CockpitModel) -> some View {
         VStack(spacing: 10) {
-            Text(model.remainingClock())
-                .font(.system(size: 52, weight: .semibold, design: .rounded))
-                .monospacedDigit()
-                .foregroundColor(environment.palette.primaryText.color)
-                .minimumScaleFactor(0.5)
-                .lineLimit(1)
-                .accessibilityLabel(Text(L10n.formatted(L10n.cockpitRemaining, model.remainingClock())))
-                .accessibilityIdentifier(AccessibilityIdentifier.cockpitRemainingTimer)
+            ViewThatFits(in: .horizontal) {
+                clockText(model: model, size: 52)
+                clockText(model: model, size: 40)
+                clockText(model: model, size: 30)
+            }
             ProgressView(value: model.progress())
                 .tint(environment.palette.accent.color)
         }
+    }
+
+    private func clockText(model: CockpitModel, size: CGFloat) -> some View {
+        Text(model.remainingClock())
+            .font(.system(size: size, weight: .semibold, design: .rounded))
+            .monospacedDigit()
+            .foregroundColor(environment.palette.primaryText.color)
+            .minimumScaleFactor(0.5)
+            .lineLimit(1)
+            .accessibilityLabel(Text(L10n.formatted(L10n.cockpitRemaining, model.remainingClock())))
+            .accessibilityIdentifier(AccessibilityIdentifier.cockpitRemainingTimer)
     }
 
     private func mapBlock(session: FlightSessionDTO) -> some View {
@@ -141,7 +166,9 @@ struct CockpitScreen: View {
                             route: route,
                             palette: environment.palette,
                             allowsRealisticElevation: environment.deviceProfile.allowsRealisticElevation,
-                            followsAircraft: environment.mapMode == .followAircraft
+                            followsAircraft: environment.mapMode == .followAircraft,
+                            allowsCameraMotion: environment.accessibilityProfile.allowsMapFlyoverMotion
+                                && environment.deviceProfile.allowsMapFlyover
                         )
                     }
                 }

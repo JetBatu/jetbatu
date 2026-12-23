@@ -94,6 +94,7 @@ enum L10n {
     static let notificationArrivalTitle = "notification.arrival.title"
     static let onboardingCallsignLabel = "onboarding.callsign.label"
     static let onboardingContinue = "onboarding.continue"
+    static let onboardingCoverLabel = "onboarding.cover.label"
     static let onboardingFinish = "onboarding.finish"
     static let onboardingHomeBaseLabel = "onboarding.homeBase.label"
     static let onboardingNotificationsDenied = "onboarding.notifications.denied"
@@ -138,6 +139,9 @@ enum L10n {
     static let settingsAbout = "settings.about"
     static let settingsCustomization = "settings.customization"
     static let settingsLegal = "settings.legal"
+    static let settingsProfile = "settings.profile"
+    static let settingsSave = "settings.save"
+    static let settingsSaved = "settings.saved"
     static let settingsStatistics = "settings.statistics"
     static let settingsTitle = "settings.title"
     static let stampAccessibility = "stamp.accessibility"
@@ -262,6 +266,7 @@ enum L10n {
         "notification.arrival.title",
         "onboarding.callsign.label",
         "onboarding.continue",
+        "onboarding.cover.label",
         "onboarding.finish",
         "onboarding.homeBase.label",
         "onboarding.notifications.denied",
@@ -306,6 +311,9 @@ enum L10n {
         "settings.about",
         "settings.customization",
         "settings.legal",
+        "settings.profile",
+        "settings.save",
+        "settings.saved",
         "settings.statistics",
         "settings.title",
         "stamp.accessibility",

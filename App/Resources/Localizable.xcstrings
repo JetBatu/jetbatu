@@ -1013,6 +1013,17 @@
         }
       }
     },
+    "onboarding.cover.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passport cover"
+          }
+        }
+      }
+    },
     "onboarding.finish": {
       "extractionState": "manual",
       "localizations": {
@@ -1493,6 +1504,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Legal & Compliance"
+          }
+        }
+      }
+    },
+    "settings.profile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pilot profile"
+          }
+        }
+      }
+    },
+    "settings.save": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save profile"
+          }
+        }
+      }
+    },
+    "settings.saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profile saved"
           }
         }
       }

@@ -164,27 +164,47 @@ struct OnboardingFlow: View {
             }
             .accessibilityIdentifier(AccessibilityIdentifier.onboardingRoot)
 
-            HStack {
-                Text(String(format: L10n.string(L10n.onboardingStep), environment.onboardingStep + 1))
-                    .font(.footnote)
-                    .foregroundColor(palette.secondaryText.color)
-                Spacer()
-                Button {
-                    environment.advanceOnboarding()
-                } label: {
-                    Text(key: environment.onboardingStep == 4 ? L10n.onboardingFinish : L10n.onboardingContinue)
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    stepLabel(palette: palette)
+                    Spacer()
+                    continueButton(palette: palette)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(palette.accent.color)
-                .frame(minHeight: 44)
-                .accessibilityIdentifier(AccessibilityIdentifier.onboardingContinue)
+                VStack(alignment: .leading, spacing: 8) {
+                    stepLabel(palette: palette)
+                    continueButton(palette: palette)
+                }
             }
             .padding(20)
         }
     }
 }
 
-private extension AirportRegion {
+private extension OnboardingFlow {
+    func stepLabel(palette: ThemePalette) -> some View {
+        Text(String(format: L10n.string(L10n.onboardingStep), environment.onboardingStep + 1))
+            .font(.footnote)
+            .foregroundColor(palette.secondaryText.color)
+            .lineLimit(2)
+    }
+
+    @ViewBuilder
+    func continueButton(palette: ThemePalette) -> some View {
+        Button {
+            environment.advanceOnboarding()
+        } label: {
+            Text(key: environment.onboardingStep == 4 ? L10n.onboardingFinish : L10n.onboardingContinue)
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(palette.accent.color)
+        .frame(minHeight: 44)
+        .accessibilityIdentifier(AccessibilityIdentifier.onboardingContinue)
+    }
+}
+
+extension AirportRegion {
     var titleKey: String {
         switch self {
         case .africa: return L10n.regionAfrica
@@ -223,12 +243,21 @@ private struct OnboardingScene<Content: View>: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text(key: titleKey)
-                    .font(.system(size: 28, weight: .bold, design: .rounded))
-                    .foregroundColor(environment.palette.primaryText.color)
+                ViewThatFits(in: .horizontal) {
+                    Text(key: titleKey)
+                        .font(.system(size: 28, weight: .bold, design: .rounded))
+                        .foregroundColor(environment.palette.primaryText.color)
+                        .lineLimit(2)
+                    Text(key: titleKey)
+                        .font(.system(size: 21, weight: .bold, design: .rounded))
+                        .foregroundColor(environment.palette.primaryText.color)
+                        .lineLimit(3)
+                        .minimumScaleFactor(0.7)
+                }
                 Text(key: bodyKey)
                     .font(.callout)
                     .foregroundColor(environment.palette.secondaryText.color)
+                    .fixedSize(horizontal: false, vertical: true)
                 content
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -272,6 +301,44 @@ private struct OnboardingCallsign: View {
                 .textFieldStyle(.roundedBorder)
                 .frame(minHeight: 44)
                 .accessibilityIdentifier(AccessibilityIdentifier.onboardingCallsignField)
+
+            Text(key: L10n.onboardingCoverLabel)
+                .font(.footnote.weight(.semibold))
+                .foregroundColor(environment.palette.secondaryText.color)
+
+            ForEach(PassportCover.allCases) { cover in
+                Button {
+                    var selection = environment.customization
+                    selection.cover = cover
+                    environment.updateSelection(selection)
+                } label: {
+                    HStack(spacing: 12) {
+                        PassportCoverView(
+                            cover: cover,
+                            callsign: environment.callsignDraft,
+                            title: L10n.string(L10n.appTitle),
+                            subtitle: L10n.string(L10n.appSubtitle)
+                        )
+                        .frame(width: 54, height: 40)
+                        Text(key: cover.titleKey)
+                            .foregroundColor(environment.palette.primaryText.color)
+                        Spacer()
+                        Image(
+                            systemName: environment.customization.cover == cover
+                                ? "checkmark.circle.fill"
+                                : "circle"
+                        )
+                        .foregroundColor(
+                            environment.customization.cover == cover
+                                ? environment.palette.accent.color
+                                : environment.palette.secondaryText.color
+                        )
+                        .accessibilityHidden(true)
+                    }
+                    .frame(minHeight: 44)
+                }
+                .accessibilityAddTraits(environment.customization.cover == cover ? [.isSelected] : [])
+            }
         }
     }
 }

@@ -183,17 +183,20 @@ public struct InteractiveRouteMap: UIViewRepresentable {
     public let palette: ThemePalette
     public let allowsRealisticElevation: Bool
     public let followsAircraft: Bool
+    public let allowsCameraMotion: Bool
 
     public init(
         route: RouteOverlayModel,
         palette: ThemePalette,
         allowsRealisticElevation: Bool = true,
-        followsAircraft: Bool = false
+        followsAircraft: Bool = false,
+        allowsCameraMotion: Bool = true
     ) {
         self.route = route
         self.palette = palette
         self.allowsRealisticElevation = allowsRealisticElevation
         self.followsAircraft = followsAircraft
+        self.allowsCameraMotion = allowsCameraMotion
     }
 
     public func makeUIView(context: Context) -> MKMapView {
@@ -237,7 +240,7 @@ public struct InteractiveRouteMap: UIViewRepresentable {
             dx: -polyline.boundingMapRect.size.width * 0.25,
             dy: -polyline.boundingMapRect.size.height * 0.25
         )
-        map.setVisibleMapRect(rect, animated: false)
+        map.setVisibleMapRect(rect, animated: allowsCameraMotion)
     }
 
     public final class Coordinator: NSObject, MKMapViewDelegate {
@@ -271,17 +274,20 @@ public struct InteractiveRouteMap: NSViewRepresentable {
     public let palette: ThemePalette
     public let allowsRealisticElevation: Bool
     public let followsAircraft: Bool
+    public let allowsCameraMotion: Bool
 
     public init(
         route: RouteOverlayModel,
         palette: ThemePalette,
         allowsRealisticElevation: Bool = true,
-        followsAircraft: Bool = false
+        followsAircraft: Bool = false,
+        allowsCameraMotion: Bool = true
     ) {
         self.route = route
         self.palette = palette
         self.allowsRealisticElevation = allowsRealisticElevation
         self.followsAircraft = followsAircraft
+        self.allowsCameraMotion = allowsCameraMotion
     }
 
     public func makeNSView(context: Context) -> MKMapView {
@@ -313,7 +319,7 @@ public struct InteractiveRouteMap: NSViewRepresentable {
             let configuration = MKStandardMapConfiguration(elevationStyle: allowsRealisticElevation ? .realistic : .flat)
             map.preferredConfiguration = configuration
         }
-        map.setVisibleMapRect(polyline.boundingMapRect, animated: false)
+        map.setVisibleMapRect(polyline.boundingMapRect, animated: allowsCameraMotion)
     }
 
     public final class Coordinator: NSObject, MKMapViewDelegate {

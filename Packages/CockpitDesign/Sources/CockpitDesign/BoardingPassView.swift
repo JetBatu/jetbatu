@@ -80,19 +80,38 @@ public struct BoardingPassView: View {
                 AircraftGlyph(silhouette: aircraft, palette: palette)
                     .frame(width: 34, height: 34)
             }
-            Text(copy.route)
-                .font(.system(size: 32, weight: .semibold, design: .rounded))
-                .foregroundColor(palette.primaryText.color)
-                .minimumScaleFactor(0.6)
-                .lineLimit(1)
+            ViewThatFits(in: .horizontal) {
+                Text(copy.route)
+                    .font(.system(size: 32, weight: .semibold, design: .rounded))
+                    .foregroundColor(palette.primaryText.color)
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
+                Text(copy.route)
+                    .font(.system(size: 24, weight: .semibold, design: .rounded))
+                    .foregroundColor(palette.primaryText.color)
+                    .minimumScaleFactor(0.5)
+                    .lineLimit(2)
+                Text(copy.route)
+                    .font(.system(size: 18, weight: .semibold, design: .rounded))
+                    .foregroundColor(palette.primaryText.color)
+                    .minimumScaleFactor(0.4)
+                    .lineLimit(3)
+            }
+            .accessibilityElement(children: .combine)
             Text(copy.destinationName)
                 .font(.callout)
                 .foregroundColor(palette.secondaryText.color)
                 .lineLimit(2)
-            HStack(spacing: 12) {
-                Text(copy.durationText)
-                Text("·")
-                Text(copy.speedText)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    Text(copy.durationText)
+                    Text("·")
+                    Text(copy.speedText)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(copy.durationText)
+                    Text(copy.speedText)
+                }
             }
             .font(.callout.monospacedDigit())
             .foregroundColor(palette.secondaryText.color)
