@@ -1,3 +1,4 @@
+import CockpitDesign
 import Foundation
 
 enum LegalDocument: String, CaseIterable, Identifiable {
