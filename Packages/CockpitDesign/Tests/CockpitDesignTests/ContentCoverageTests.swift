@@ -103,6 +103,27 @@ final class ContentCoverageTests: XCTestCase {
         XCTAssertEqual(Set(unknown).sorted(), [], "screens reference undeclared localisation constants")
     }
 
+    func testWidgetIntentTitlesUseCatalogKeys() throws {
+        try requireRepository()
+        let strings = try catalogStrings()
+        let intents = try String(
+            contentsOf: Self.repoRoot.appendingPathComponent("Widgets/FlightIntents.swift"),
+            encoding: .utf8
+        )
+        let regex = try NSRegularExpression(
+            pattern: #"LocalizedStringResource\(stringLiteral: "([^"]+)"\)"#
+        )
+        let range = NSRange(intents.startIndex..<intents.endIndex, in: intents)
+        let keys = regex.matches(in: intents, range: range).compactMap { match -> String? in
+            guard let keyRange = Range(match.range(at: 1), in: intents) else { return nil }
+            return String(intents[keyRange])
+        }
+        XCTAssertFalse(keys.isEmpty, "expected the widget intents to declare their titles")
+        for key in keys {
+            XCTAssertNotNil(strings[key], "intent title \(key) is not a catalog key")
+        }
+    }
+
     func testLegalDocumentsExistWithRequiredCopy() throws {
         try requireRepository()
         XCTAssertEqual(Self.legalDocuments.count, 5)

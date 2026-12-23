@@ -7,7 +7,7 @@
     @available(iOS 17.0, macOS 14.0, *)
     struct PauseFocusIntent: AppIntent {
         static var title: LocalizedStringResource {
-            LocalizedStringResource(stringLiteral: L10n.string(L10n.menubarPause))
+            LocalizedStringResource(stringLiteral: "menubar.pause")
         }
 
         func perform() async throws -> some IntentResult {
@@ -22,7 +22,7 @@
     @available(iOS 17.0, macOS 14.0, *)
     struct ResumeFocusIntent: AppIntent {
         static var title: LocalizedStringResource {
-            LocalizedStringResource(stringLiteral: L10n.string(L10n.menubarResume))
+            LocalizedStringResource(stringLiteral: "menubar.resume")
         }
 
         func perform() async throws -> some IntentResult {
