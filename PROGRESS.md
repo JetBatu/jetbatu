@@ -21,13 +21,14 @@ Single source of truth for milestone state. Updated at every milestone boundary.
 | M0 | Governance, specs, self-tested auditors, airport dataset, icons, manifests, CI | **GREEN** (G0, G2 PASS) | `.artifacts/g0-auditor-self-tests.log`, `.artifacts/g2-airports.log` |
 | M1 | `AviationCore` physics, dataset, search, routes, timer | **GREEN** (G3 PASS, 93 tests) | `.artifacts/g3-aviationcore-tests.log` |
 | M2 | `CloudPersistence` + iOS vertical slice | **GREEN on CI** (47 tests, unsigned iOS + macOS builds) | macOS CI run 51309711025 |
-| M3 | Cockpit UI, audio, customization, legal screens | Not started | — |
+| M3 | Cockpit UI, audio, customization, legal screens | **GREEN on CI** (6 package suites, 186 tests, unsigned iOS + macOS builds) | macOS CI run 51327790455 + doc run |
 | M4 | macOS, watchOS, widgets, Live Activities | Not started | — |
 | M5 | Snapshots, performance on hardware, full gate board | Partially: search p95 verified in release on Linux | `.artifacts/g13-search-performance.log` |
 | M6 | App Store release kit | Not started | — |
 
-**Current position: M0, M1 and M2 are GREEN. M2's evidence comes from the GitHub Actions macOS runner, because this
-host cannot compile Apple frameworks. The mandated M2 human approval checkpoint is now open — M3/M4 have not started.**
+**Current position: M0, M1, M2 (human-approved) and M3 are GREEN. All Apple evidence comes from the GitHub Actions
+macOS runner (Xcode 26.6), because this host cannot compile Apple frameworks. M4 has not started: the end-of-M3
+report is the next checkpoint.**
 
 ## M0 — Governance, Specs & Self-Tested Audit Tooling
 
@@ -108,12 +109,89 @@ Iterations used on G4/G1: **2**
    autoclosures; `count(for:)` needed `NSFetchRequest<NSFetchRequestResult>`.
 2. Green — no third iteration required.
 
+## M3 — Cockpit design, audio, customization, legal and the full screen set
+
+Two packages and the whole iOS/iPadOS screen set landed; the same `App` sources also compile for macOS.
+
+### `Packages/CockpitDesign`
+
+| Component | Content |
+| --- | --- |
+| `Theme` | 6 palettes with linearised-luminance contrast maths (`contrastRatio`, `minimumTextContrast`, `increasedContrast()`), `systemAuto` resolved per `ColorScheme` |
+| `Customization` | 5 passport covers, 4 stamp inks, 4 vector aircraft silhouettes, 4 icon variants, `CustomizationSelection` with index bridging for persistence |
+| `SplitFlapText` / `AircraftGlyph` | deterministic flap sequence per character, vector outline drawing |
+| `BoardingPassView` / `PassportCoverView` / `PassportStampView` | tear-to-board pass with `.accessibilityAction`, cover finishes, seeded procedural stamp geometry (`StampGeometry`) |
+| `MapSurface` | `MapProjection` with antimeridian unwrap, deterministic `Canvas` map for snapshots and legacy devices, `InteractiveRouteMap` (`UIViewRepresentable`/`NSViewRepresentable`) with `#available(iOS 17.0, macOS 14.0, *)` 3D elevation, `WorldLogbookMapView` |
+| `DeviceProfile` | `DevicePerformanceProfile` (`<3.5 GB` legacy tier), `FocusPolicy` (8-hour Live Activity cap, 15/20/30 s grace, diversion rule), `AccessibilityProfile`, `AccessibilityIdentifier` registry |
+
+### `Packages/AudioHaptics`
+
+4-channel deterministic procedural synthesis (`AVAudioSourceNode` render callback), two-tone `CabinChime`, `AudioMixer`
+with `AVAudioSession` `.playback` + `.mixWithOthers` under `#if os(iOS)`, `HapticsEngine` with a safe no-op fallback,
+and `FocusGuardConfig` encoding the honest Strict Mode rule.
+
+### App
+
+Onboarding (5 scenes: animated vector globe + split-flap wordmark, callsign, continent-grouped home base, 6 themes +
+starter study tags, arrival-alert permission + tearable welcome pass), planner (Duration → City and City → Duration,
+speed mode, remote-origin fallback labelling), boarding pass, live cockpit (Full Route / Follow Aircraft, honest Strict
+Mode with explainer, OLED keep-awake, grace picker, long-haul banner), landing debrief, procedural stamp, logbook with
+world map, `Swift Charts` statistics, customization, settings, and the five in-app legal screens rendered from
+`Docs/legal/*.html` with the aviation-safety disclaimer inline.
+
+`ArrivalAlerts` schedules a single local arrival notification through `UserNotifications` on an explicit permission
+tap and cancels it on landing; the timer never depends on it.
+
+### Verification (GitHub Actions run 51327790455, `macos-latest`, Xcode 26.6)
+
+```
+AviationCore       Executed  93 tests, with 0 failures
+CloudPersistence   Executed  47 tests, with 0 failures
+CockpitDesign      Executed  31 tests, with 0 failures   (incl. 7 ContentCoverageTests)
+AudioHaptics       Executed  15 tests, with 0 failures
+Build iOS          ** BUILD SUCCEEDED **   CODE_SIGNING_ALLOWED=NO
+Build macOS        ** BUILD SUCCEEDED **   CODE_SIGNING_ALLOWED=NO
+```
+
+`ContentCoverageTests` is the new cross-cutting check: it proves the catalog is single-locale `en` with ≥150 keys,
+that every `L10n` constant exists in the catalog, that no screen references an undeclared constant, that all five
+legal documents exist with their required copy, that `Info.plist` declares scene lifecycle, background audio and
+`ITSAppUsesNonExemptEncryption`, and that the three alternate icon sets and four `AltIcons` variants exist.
+
+### Honest findings from this milestone
+
+1. **A green CI job was masking two failing tests.** The test steps ran `swift test … | tee log` without
+   `set -o pipefail`, so `tee`'s exit status won and the job reported success while `CockpitDesign` and
+   `AudioHaptics` each had one failing assertion. Both were test-side bugs, not product bugs:
+   `liveActivityWindow(plannedSeconds: 27_000)` is `27_000` (the assertion expected the 8-hour cap for an under-cap
+   input), and the chime test sampled 880 Hz at exactly 0.2 s, which is a zero crossing (176 whole periods) — it now
+   asserts the peak over a window instead of a single sample. `pipefail` is now set on every `swift test` step.
+   Every earlier "N tests green" line in this ledger that came through a piped `tee` is therefore treated as
+   **unproven**; this milestone re-verified all four suites from scratch.
+2. The first M3 app build failed on `Text`-as-label initialisers (`Button`/`ProgressView`/`TextField` take a
+   `StringProtocol` title) and on a missing `import CockpitDesign`; the macOS app icon set had invalid `scale`
+   values and stale PNGs. All fixed, and the icon generator now prunes files it did not just write.
+
+Iterations used on the app build: **3** (missing import → label initialisers + icon matrix → planner `TextField`).
+
+### Gate position at the end of M3
+
+| Gate | State |
+| --- | --- |
+| G0, G2, G3, G5, G6, G9, G11, G12 | PASS |
+| G10 | PASS (static: 4-channel synthesis, `UIBackgroundModes: audio`, 8-hour cap, haptics fallback) |
+| G1 | partial: iOS + macOS unsigned builds SUCCEEDED; watchOS, watch widgets and the iOS widget extension are not built yet (M4) |
+| G4, G7, G8, G13, G14 | UNVERIFIED — need an Apple runtime, a simulator or signed CloudKit |
+
 ## Next Actions
 
-1. **Human approval gate for M2 is open.** Review the run 51309711025 evidence and the M2 code before M3 starts.
-2. After approval: M3 (full `CockpitDesign`, 6 themes, 5-scene onboarding, audio/haptics, legal screens, full
-   accessibility) and the remaining gate work G7/G8/G9/G11/G12.
-3. Widget, watch and iPad-specific targets still need their sources before the full G1 matrix can run.
+1. **M3 is complete and awaiting review.** M4 (macOS `MenuBarExtra`, watchOS app, widget extensions, Live Activities)
+   has not started.
+2. Runtime evidence is still missing for every UI claim: no simulator has run the app. G7/G8/G14 stay open until a
+   pinned simulator matrix exists (M5).
+3. Accessibility refinements still owed: `ViewThatFits` fallbacks (REQ-UX-032), map flyover motion gating
+   (REQ-UX-033), passport-cover choice inside onboarding scene 2 (REQ-UX-003), and callsign/home-base editing in
+   Settings (REQ-UX-007). All are recorded per row in `TRACEABILITY.md`.
 
 ## Amendments
 
@@ -127,3 +205,6 @@ Iterations used on G4/G1: **2**
 | M2 | Toolchain policy amended (review): development CI accepts the runner Xcode for unsigned compile/test; Xcode 27 remains the App Store submission floor, tracked in UNVERIFIED.md. |
 | M2 | `JetBatuMac` split out as its own macOS target (`com.jetbatu.app`) instead of a multiplatform target, so `xcodebuild` targets a plain scheme name. |
 | M2 | Widget, watch and watch-widget targets are generated but no longer embedded in the app targets until their sources arrive at M4; embedding an empty extension would not compile. |
+| M3 | Alternate iOS icons moved from loose `CFBundleIconFiles` PNGs to asset-catalog `AppIcon-<Variant>.appiconset` sets, because `setAlternateIconName` resolves appiconset names under `ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS`. |
+| M3 | `swift test` steps now set `pipefail`; a `tee` pipeline had been swallowing test failures and reporting the job green. |
+| M3 | `AppEnvironment.palette` now resolves `systemAuto` and Increased Contrast from the live `ColorScheme`, so appearance changes apply without relaunch. |

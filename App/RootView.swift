@@ -9,6 +9,7 @@ private struct AccessibilityCollector: ViewModifier {
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiate
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var environment: AppEnvironment
 
     func body(content: Content) -> some View {
@@ -19,9 +20,11 @@ private struct AccessibilityCollector: ViewModifier {
             .onChange(of: contrast) { _ in apply() }
             .onChange(of: differentiate) { _ in apply() }
             .onChange(of: typeSize) { _ in apply() }
+            .onChange(of: colorScheme) { _ in apply() }
     }
 
     private func apply() {
+        environment.updateColorScheme(colorScheme)
         environment.updateAccessibility(
             AccessibilityProfile(
                 reduceMotion: reduceMotion,
@@ -181,6 +184,19 @@ struct OnboardingFlow: View {
     }
 }
 
+private extension AirportRegion {
+    var titleKey: String {
+        switch self {
+        case .africa: return L10n.regionAfrica
+        case .asia: return L10n.regionAsia
+        case .europe: return L10n.regionEurope
+        case .northAmerica: return L10n.regionNorthAmerica
+        case .oceania: return L10n.regionOceania
+        case .southAmerica: return L10n.regionSouthAmerica
+        }
+    }
+}
+
 private extension View {
     @ViewBuilder
     func onboardingWheelStyle() -> some View {
@@ -226,13 +242,20 @@ private struct OnboardingWelcome: View {
 
     var body: some View {
         OnboardingScene(titleKey: L10n.onboardingScene1Title, bodyKey: L10n.onboardingScene1Body) {
+            OnboardingGlobe(
+                palette: environment.palette,
+                animates: environment.accessibilityProfile.allowsAnimatedGlobe
+            )
+            .frame(width: 160, height: 160)
+            .frame(maxWidth: .infinity)
             SplitFlapText(
                 text: "JETBATU",
                 palette: environment.palette,
                 animate: environment.accessibilityProfile.allowsSplitFlapMotion
             )
             AircraftGlyph(silhouette: environment.customization.aircraft, palette: environment.palette, lineWidth: 2)
-                .frame(width: 120, height: 120)
+                .frame(width: 84, height: 84)
+                .frame(maxWidth: .infinity)
             Text(key: L10n.appSubtitle)
                 .font(.footnote)
                 .foregroundColor(environment.palette.secondaryText.color)
@@ -259,8 +282,14 @@ private struct OnboardingHomeBase: View {
     var body: some View {
         OnboardingScene(titleKey: L10n.onboardingScene3Title, bodyKey: L10n.onboardingScene3Body) {
             Picker(selection: $environment.homeBaseDraft) {
-                ForEach(AppEnvironment.featuredHomeBases, id: \.self) { code in
-                    Text(code).tag(code)
+                ForEach(environment.featuredHomeBaseGroups()) { group in
+                    Section {
+                        ForEach(group.airports) { airport in
+                            Text("\(airport.iata) · \(airport.city)").tag(airport.iata)
+                        }
+                    } header: {
+                        Text(key: group.region.titleKey)
+                    }
                 }
             } label: {
                 Text(key: L10n.onboardingHomeBaseLabel)
@@ -299,6 +328,39 @@ private struct OnboardingTheme: View {
                         .frame(minHeight: 44)
                     }
                 }
+
+                Divider()
+
+                Text(key: L10n.onboardingStudyTagsLabel)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundColor(environment.palette.secondaryText.color)
+
+                ForEach(AppEnvironment.starterStudyTagChoices, id: \.self) { tag in
+                    Button {
+                        environment.toggleStudyTag(tag)
+                    } label: {
+                        HStack {
+                            Text(tag)
+                                .foregroundColor(environment.palette.primaryText.color)
+                            Spacer()
+                            Image(
+                                systemName: environment.isStudyTagSelected(tag)
+                                    ? "checkmark.circle.fill"
+                                    : "circle"
+                            )
+                            .foregroundColor(
+                                environment.isStudyTagSelected(tag)
+                                    ? environment.palette.accent.color
+                                    : environment.palette.secondaryText.color
+                            )
+                            .accessibilityHidden(true)
+                        }
+                        .frame(minHeight: 44)
+                    }
+                    .accessibilityAddTraits(
+                        environment.isStudyTagSelected(tag) ? [.isSelected] : []
+                    )
+                }
             }
         }
     }
@@ -309,6 +371,30 @@ private struct OnboardingNotifications: View {
 
     var body: some View {
         OnboardingScene(titleKey: L10n.onboardingScene5Title, bodyKey: L10n.onboardingScene5Body) {
+            VStack(spacing: 8) {
+                Button {
+                    Task { await environment.requestArrivalAlerts() }
+                } label: {
+                    Text(key: L10n.onboardingNotificationsEnable)
+                        .frame(minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+                .tint(environment.palette.accent.color)
+
+                Button {
+                    environment.skipArrivalAlerts()
+                } label: {
+                    Text(key: L10n.onboardingNotificationsSkip)
+                        .frame(minHeight: 44)
+                }
+
+                if environment.arrivalAlertsEnabled {
+                    Text(key: L10n.onboardingNotificationsEnabled)
+                        .font(.footnote)
+                        .foregroundColor(environment.palette.accent.color)
+                }
+            }
+
             BoardingPassView(
                 copy: BoardingPassCopy(
                     header: L10n.string(L10n.boardingPassHeader),

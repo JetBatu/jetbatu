@@ -66,8 +66,14 @@ final class ProceduralSynthTests: XCTestCase {
     func testCabinChimeEnvelopeStartsAndEndsSilent() {
         XCTAssertEqual(CabinChime.sample(time: 0), 0, accuracy: 1e-9)
         XCTAssertEqual(CabinChime.sample(time: CabinChime.duration), 0, accuracy: 1e-9)
-        XCTAssertGreaterThan(abs(CabinChime.sample(time: 0.2)), 0.01)
-        XCTAssertGreaterThan(abs(CabinChime.sample(time: 0.9)), 0.01)
+        XCTAssertGreaterThan(peak(from: 0.10, to: 0.30), 0.01)
+        XCTAssertGreaterThan(peak(from: 0.80, to: 1.00), 0.01)
+    }
+
+    private func peak(from start: Double, to end: Double) -> Double {
+        stride(from: start, through: end, by: 1.0 / 8_000.0)
+            .map { abs(CabinChime.sample(time: $0)) }
+            .max() ?? 0
     }
 
     func testConfigurationClampsLevelsAndListsEnabledChannels() {

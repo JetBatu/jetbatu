@@ -14,35 +14,35 @@ Total requirements: **123**.
 
 | Requirement | Spec | Source | Verifying check | Status |
 | --- | --- | --- | --- | --- |
-| REQ-UX-001 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-002 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-003 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-004 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-005 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-006 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-007 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-010 | 01-ux.md | `App/RootView.swift` | `unsigned iOS build on macOS CI` | partial: loop implemented, M3 completes the UI |
-| REQ-UX-011 | 01-ux.md | `App/PlannerViews.swift` | `unsigned iOS build on macOS CI` | partial: tear gesture + single-board guard |
-| REQ-UX-012 | 01-ux.md | `App/CockpitViews.swift` | `unsigned iOS build on macOS CI` | partial: explicit Land action |
-| REQ-UX-013 | 01-ux.md | `App/AppEnvironment.swift` | `unsigned iOS build on macOS CI` | partial: failure message keeps the session |
+| REQ-UX-001 | 01-ux.md | `App/RootView.swift` | `unsigned iOS + macOS build (run 51327790455)` | built — 5 tagged scenes with a persistent Skip; no runtime run |
+| REQ-UX-002 | 01-ux.md | `App/OnboardingGlobe.swift`, `Packages/CockpitDesign/Sources/CockpitDesign/SplitFlapText.swift` | `unsigned iOS + macOS build (run 51327790455)` | built — rotation never observed at runtime |
+| REQ-UX-003 | 01-ux.md | `App/RootView.swift` | `unsigned iOS + macOS build (run 51327790455)` | partial: callsign captured; cover finishes selectable in Customization only |
+| REQ-UX-004 | 01-ux.md | `App/AppEnvironment.swift`, `App/RootView.swift` | `unsigned iOS + macOS build (run 51327790455)` | built — 6 region-grouped hub lists |
+| REQ-UX-005 | 01-ux.md | `App/RootView.swift` | `unsigned iOS + macOS build (run 51327790455)` | built — 6 themes plus up to 5 starter tags persisted via `replaceStudySubjects` |
+| REQ-UX-006 | 01-ux.md | `App/ArrivalAlerts.swift`, `App/RootView.swift` | `unsigned iOS + macOS build (run 51327790455)` | built — permission only on an explicit tap; pass tears to board |
+| REQ-UX-007 | 01-ux.md | `App/AppEnvironment.swift` | `unsigned iOS + macOS build (run 51327790455)` | partial: Skip persists `Pilot`/`LHR`/`systemAuto`; callsign and home base are not editable in Settings yet |
+| REQ-UX-010 | 01-ux.md | `App/RootView.swift` | `unsigned iOS + macOS build (run 51327790455)` | built — stage router enforces the loop order and keeps an active session |
+| REQ-UX-011 | 01-ux.md | `App/ScreensPlanner.swift`, `Packages/CockpitDesign/Sources/CockpitDesign/BoardingPassView.swift` | `unsigned iOS + macOS build (run 51327790455)` | built — `board()` refuses a second session while one is active |
+| REQ-UX-012 | 01-ux.md | `App/ScreensCockpit.swift` | `unsigned iOS + macOS build (run 51327790455)` | partial: explicit Land implemented; zero-countdown staging not wired |
+| REQ-UX-013 | 01-ux.md | `App/AppEnvironment.swift` | `unsigned iOS + macOS build (run 51327790455)` | built — a failed stamp save keeps `landedSession` and offers retry |
 | REQ-UX-014 | 01-ux.md | `Packages/CloudPersistence/Sources/CloudPersistence/FlightLog.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/StoreTests.swift` | verified: newest-first query |
-| REQ-UX-020 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-021 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-022 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-023 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-024 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-030 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-031 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-032 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-033 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-034 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-035 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-036 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-040 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-041 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-042 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-043 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-044 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
+| REQ-UX-020 | 01-ux.md | `Packages/CockpitDesign/Sources/CockpitDesign/Theme.swift` | `Packages/CockpitDesign/Tests/CockpitDesignTests/CockpitDesignTests.swift` | verified: all 6 cases asserted |
+| REQ-UX-021 | 01-ux.md | `App/AppEnvironment.swift` | `unsigned iOS + macOS build (run 51327790455)` | built — palette resolves `systemAuto` from the live `ColorScheme` |
+| REQ-UX-022 | 01-ux.md | `Packages/CockpitDesign/Sources/CockpitDesign/Customization.swift` | `Packages/CockpitDesign/Tests/CockpitDesignTests/CockpitDesignTests.swift` | verified: 5 covers, 4 inks, 4 silhouettes asserted |
+| REQ-UX-023 | 01-ux.md | `App/AppEnvironment.swift`, `App/Assets.xcassets` | `Scripts/audit_gates.py --gate G9`, `ContentCoverageTests` | partial: 4 variants and iOS `setAlternateIconName`; macOS Dock iconning absent |
+| REQ-UX-024 | 01-ux.md | `App/AppEnvironment.swift` | `unsigned iOS + macOS build (run 51327790455)` | partial: choices persist; watchOS sync is M4 |
+| REQ-UX-030 | 01-ux.md | `App/RootView.swift`, `App/ScreensLibrary.swift` | `unsigned iOS + macOS build (run 51327790455)` | partial: static 44 pt frames; hit targets never measured |
+| REQ-UX-031 | 01-ux.md | `Packages/CockpitDesign/Sources/CockpitDesign/BoardingPassView.swift` | `unsigned iOS + macOS build (run 51327790455)` | partial: labels and boarding action present; no VoiceOver run |
+| REQ-UX-032 | 01-ux.md | `App/ScreensCockpit.swift` | `unsigned iOS + macOS build (run 51327790455)` | partial: `minimumScaleFactor`/`lineLimit` used; `ViewThatFits` fallbacks still owed |
+| REQ-UX-033 | 01-ux.md | `App/OnboardingGlobe.swift` | `unsigned iOS + macOS build (run 51327790455)` | partial: globe and split-flap gated by Reduce Motion; map flyover gating pending |
+| REQ-UX-034 | 01-ux.md | `App/ScreensLibrary.swift` | `unsigned iOS + macOS build (run 51327790455)` | built — every panel uses the opaque palette surface |
+| REQ-UX-035 | 01-ux.md | `Packages/CockpitDesign/Sources/CockpitDesign/Theme.swift`, `App/ScreensLibrary.swift` | `CockpitDesignTests` contrast suite | partial: non-colour cues and contrast maths present; Bold Text not wired |
+| REQ-UX-036 | 01-ux.md | `App` | `Scripts/audit_gates.py --gate G8` | planned — M5: pinned-simulator layout matrix at XS and XXXL |
+| REQ-UX-040 | 01-ux.md | `App/ScreensLibrary.swift` | `unsigned iOS + macOS build (run 51327790455)` | partial: logbook and charts have empty states; an empty search falls back to featured hubs |
+| REQ-UX-041 | 01-ux.md | `App/AppEnvironment.swift` | `unsigned iOS + macOS build (run 51327790455)` | partial: store-status banner only; quota and offline states are not distinguished |
+| REQ-UX-042 | 01-ux.md | `App/ArrivalAlerts.swift` | `unsigned iOS + macOS build (run 51327790455)` | built — denial leaves the timer intact and explains once |
+| REQ-UX-043 | 01-ux.md | `App/AppEnvironment.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/StoreTests.swift` | partial: `openSession()` restore unit-tested; relaunch never exercised |
+| REQ-UX-044 | 01-ux.md | `Packages/AviationCore/Sources/AviationCore/FlightTimerEngine.swift` | `Packages/AviationCore/Tests/AviationCoreTests` | partial: `reconcile()` verified in the engine; the cockpit does not call it yet |
 | REQ-CORE-001 | 02-core-physics.md | `Packages/AviationCore/Sources/AviationCore/GeoCoordinate.swift` | `Packages/AviationCore/Tests/AviationCoreTests/GeodesyTests.swift` | verified |
 | REQ-CORE-002 | 02-core-physics.md | `Packages/AviationCore/Sources/AviationCore/Geodesy.swift` | `Packages/AviationCore/Tests/AviationCoreTests/GeodesyTests.swift` | verified |
 | REQ-CORE-003 | 02-core-physics.md | `Packages/AviationCore/Sources/AviationCore/Geodesy.swift` | `Packages/AviationCore/Tests/AviationCoreTests/GeodesyTests.swift` | verified |
@@ -91,8 +91,8 @@ Total requirements: **123**.
 | REQ-DATA-022 | 03-persistence.md | `Packages/CloudPersistence/Sources/CloudPersistence/ManagedObjectModelFactory.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/HistoryAndMigrationTests.swift` | verified (macOS CI, 47 tests) |
 | REQ-DATA-023 | 03-persistence.md | `Packages/CloudPersistence/Sources/CloudPersistence/FlightLog.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/ExportAndWipeTests.swift` | verified (macOS CI, 47 tests) |
 | REQ-DATA-024 | 03-persistence.md | `Packages/CloudPersistence/Sources/CloudPersistence/FlightLog.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/ExportAndWipeTests.swift` | verified (macOS CI, 47 tests) |
-| REQ-DATA-030 | 03-persistence.md | `App/AppEnvironment.swift` | `unsigned iOS build on macOS CI` | partial: slice wired to real persistence; UI run pending |
-| REQ-DATA-031 | 03-persistence.md | `App/AppEnvironment.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/StoreTests.swift` | partial: retry path present, UI run pending |
+| REQ-DATA-030 | 03-persistence.md | `App/AppEnvironment.swift` | `unsigned iOS + macOS build (run 51327790455)` | built — the slice uses `FlightLog` only, no in-memory fake in the shipping path |
+| REQ-DATA-031 | 03-persistence.md | `Packages/CloudPersistence/Sources/CloudPersistence/FlightLog.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/StoreTests.swift` | verified: retry path unit-tested |
 | REQ-DATA-032 | 03-persistence.md | `Packages/CloudPersistence/Sources/CloudPersistence/FlightLog.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/StoreTests.swift` | verified (macOS CI, 47 tests) (openSession restore) |
 | REQ-PLAT-001 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
 | REQ-PLAT-002 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
@@ -117,24 +117,24 @@ Total requirements: **123**.
 | REQ-PLAT-052 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
 | REQ-PLAT-053 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
 | REQ-PLAT-060 | 04-platforms.md | `Scripts/generate_app_icons.py` | `Scripts/generate_app_icons.py --self-test` | verified |
-| REQ-PLAT-061 | 04-platforms.md | `App/Assets.xcassets` | `Scripts/audit_gates.py --gate G9` | partial: icon sets shipped, personalization at M3 |
+| REQ-PLAT-061 | 04-platforms.md | `App/Assets.xcassets` | `Scripts/audit_gates.py --gate G9`, `generate_app_icons.py --self-test` | verified: 13-file iOS matrix, 10-file macOS matrix, 3 alternate sets |
 | REQ-PLAT-062 | 04-platforms.md | `Scripts/generate_app_icons.py` | `Scripts/generate_app_icons.py --self-test` | verified |
-| REQ-LEGAL-001 | 05-legal.md | `Docs/legal/privacy.html` | `Scripts/audit_gates.py --gate G12` | partial: HTML shipped, in-app screen at M3 |
-| REQ-LEGAL-002 | 05-legal.md | `Docs/legal/terms.html` | `Scripts/audit_gates.py --gate G12` | partial: HTML shipped, in-app screen at M3 |
-| REQ-LEGAL-003 | 05-legal.md | `Docs/legal/data-transparency.html` | `Scripts/audit_gates.py --gate G12` | partial: HTML shipped, in-app screen at M3 |
-| REQ-LEGAL-004 | 05-legal.md | `Docs/legal/licenses.html` | `Scripts/audit_gates.py --gate G12` | partial: HTML shipped, in-app screen at M3 |
-| REQ-LEGAL-005 | 05-legal.md | `Docs/legal/about.html` | `Scripts/audit_gates.py --gate G12` | partial: HTML shipped, in-app screen at M3 |
-| REQ-LEGAL-006 | 05-legal.md | `App` | `pending M3 test target` | planned — M3 |
+| REQ-LEGAL-001 | 05-legal.md | `App/ScreensLibrary.swift`, `Docs/legal/privacy.html` | `Scripts/audit_gates.py --gate G12`, `ContentCoverageTests` | built — in-app screen renders the shipped page; counsel review still required |
+| REQ-LEGAL-002 | 05-legal.md | `App/ScreensLibrary.swift`, `Docs/legal/terms.html` | `Scripts/audit_gates.py --gate G12`, `ContentCoverageTests` | built — screen plus inline aviation-safety disclaimer |
+| REQ-LEGAL-003 | 05-legal.md | `App/ScreensLibrary.swift`, `Docs/legal/data-transparency.html` | `Scripts/audit_gates.py --gate G12`, `ContentCoverageTests` | built — counts, JSON/CSV export and double-confirmed delete |
+| REQ-LEGAL-004 | 05-legal.md | `App/ScreensLibrary.swift`, `Docs/legal/licenses.html` | `Scripts/audit_gates.py --gate G12`, `ContentCoverageTests` | built — OurAirports and Apple attribution |
+| REQ-LEGAL-005 | 05-legal.md | `App/ScreensLibrary.swift`, `Docs/legal/about.html` | `Scripts/audit_gates.py --gate G12`, `ContentCoverageTests` | built — version/build shown, diagnostics copy opt-in |
+| REQ-LEGAL-006 | 05-legal.md | `App/ScreensLibrary.swift` | `Scripts/audit_gates.py --gate G12` | built — the disclaimer renders on every legal screen, not only in HTML |
 | REQ-LEGAL-010 | 05-legal.md | `App/PrivacyInfo.xcprivacy` | `Scripts/audit_gates.py --gate G12` | verified (manifests present) |
 | REQ-LEGAL-011 | 05-legal.md | `App/PrivacyInfo.xcprivacy` | `Scripts/audit_gates.py --gate G12` | verified (manifests present) |
 | REQ-LEGAL-012 | 05-legal.md | `Widgets/PrivacyInfo.xcprivacy` | `Scripts/audit_gates.py --gate G12` | verified (manifests present) |
 | REQ-LEGAL-013 | 05-legal.md | `Watch/PrivacyInfo.xcprivacy` | `Scripts/audit_legacy_apis.sh` | verified |
 | REQ-LEGAL-014 | 05-legal.md | `WatchWidgets/PrivacyInfo.xcprivacy` | `Scripts/audit_gates.py --gate G12` | verified (manifests present) |
 | REQ-LEGAL-015 | 05-legal.md | `App/Info.plist` | `Scripts/audit_gates.py --gate G12` | verified (plist key present) |
-| REQ-LEGAL-020 | 05-legal.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-LEGAL-021 | 05-legal.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-LEGAL-030 | 05-legal.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-LEGAL-031 | 05-legal.md | `App` | `pending M3 test target` | planned — M3 |
+| REQ-LEGAL-020 | 05-legal.md | `App/Resources/Localizable.xcstrings` | `ContentCoverageTests.testCatalogIsSingleEnglishLocaleWithNamespaceKeys` | verified: single `en` locale, 166 keys |
+| REQ-LEGAL-021 | 05-legal.md | `App/L10n.swift` | `ContentCoverageTests.testScreensReferenceOnlyDeclaredConstants` | partial: every screen constant resolves through `L10n`; the scan covers constants, not raw literals |
+| REQ-LEGAL-030 | 05-legal.md | `Docs/appstore/` | `Scripts/audit_gates.py --gate G16` | planned — M6 |
+| REQ-LEGAL-031 | 05-legal.md | `ExportOptions.plist` | `Scripts/audit_gates.py --gate G16` | planned — M6 |
 | REQ-LEGAL-032 | 05-legal.md | `ci_scripts/ci_post_clone.sh` | `Scripts/audit_gates.py --gate G16` | verified (hook present) |
 | REQ-LEGAL-040 | 05-legal.md | `Scripts/audit_gates.py` | `Scripts/audit_gates.py --gate G0` | verified (secret scan) |
 

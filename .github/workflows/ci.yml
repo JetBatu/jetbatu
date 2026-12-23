@@ -56,17 +56,21 @@ jobs:
           echo "runner=${{ runner.os }}-${{ runner.arch }}" | tee -a .artifacts/macos-toolchain.log
       - name: Apple core packages
         run: |
+          set -o pipefail
           swift test --package-path Packages/AviationCore 2>&1 | tee -a .artifacts/macos-core-tests.log
       - name: CloudPersistence tests (local-only, unsigned)
         env:
           JETBATU_LOCAL_ONLY: "1"
         run: |
+          set -o pipefail
           swift test --package-path Packages/CloudPersistence 2>&1 | tee -a .artifacts/cloudpersistence-tests.log
       - name: CockpitDesign tests
         run: |
+          set -o pipefail
           swift test --package-path Packages/CockpitDesign 2>&1 | tee -a .artifacts/cockpitdesign-tests.log
       - name: AudioHaptics tests
         run: |
+          set -o pipefail
           swift test --package-path Packages/AudioHaptics 2>&1 | tee -a .artifacts/audiohaptics-tests.log
       - name: Install xcodegen
         run: brew install xcodegen

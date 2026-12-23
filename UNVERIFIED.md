@@ -6,6 +6,34 @@ signing). Nothing here may be reported as verified, green, or done.
 Environment of record: Linux 6.18 / Debian 13 x86_64, Swift 6.0.3, Python 3.12. No Apple SDK, no `xcodebuild`,
 no simulator, no signing identity.
 
+## M3 status — built and tested on CI, none of it run
+
+M3 is GREEN against the GitHub Actions macOS runner (run 51327790455, Xcode 26.6): `AviationCore` 93,
+`CloudPersistence` 47, `CockpitDesign` 31, `AudioHaptics` 15 tests — all 186 with 0 failures — plus unsigned
+`BUILD SUCCEEDED` for the iOS Simulator and macOS schemes, with no Swift compiler warnings.
+
+What that proof does **not** cover:
+
+| Item | Why it is still unverified |
+| --- | --- |
+| Every M3 screen as a running UI | Onboarding, planner, cockpit, landing, stamp, logbook, statistics, customization, settings and the legal screens have never been rendered. Compilation is not behaviour. |
+| The animated vector globe, split-flap wordmark, tear gesture, procedural stamp and passport cover | Drawn and compiled; never seen. Tear-to-board in particular has no gesture evidence. |
+| The four procedural audio channels, the cabin chime and haptics | `AVAudioEngine` rendering is unit-tested for determinism and level bounds only. Nothing has been heard, and no haptic has fired. Lock-screen audio continuation (`UIBackgroundModes: audio`) is untested. |
+| Local arrival notification | `ArrivalAlerts` compiles against `UserNotifications`, but no notification has been scheduled, delivered or cancelled on a device, and permission prompts have never appeared. |
+| Honest Strict Mode diversion counting | Uses `scenePhase` transitions; whether real backgrounding and screen locking trigger it as intended is unobserved. |
+| VoiceOver, Dynamic Type at XXXL, Reduce Motion, Reduce Transparency, Increased Contrast, Bold Text, 44 pt hit targets | Only static modifiers exist. G7 and G8 remain `UNVERIFIED`. |
+| `Swift Charts` rendering | The chart compiles; no chart has been drawn. |
+| iPad Split View, macOS window behaviour | Both schemes compile; neither has been launched. |
+| CloudKit Dev → Production schema deploy, TestFlight upload | Not attempted; unchanged from M2. |
+
+## CI integrity finding (M3)
+
+The M3 work uncovered that earlier "green" macOS jobs were not trustworthy evidence for test results: the test steps
+piped `swift test` into `tee` without `set -o pipefail`, so a failing suite still exited 0 and the job reported
+success. Two assertions were in fact failing (`FocusPolicy.liveActivityWindow` expected value, and a chime sample
+taken exactly on an 880 Hz zero crossing). Both are fixed, `pipefail` is now set on every `swift test` step, and all
+four suites were re-verified from scratch. Any test count quoted in this ledger before M3 is treated as unproven.
+
 ## M2 status — built and tested on CI, with these honest limits
 
 M2 is GREEN against the GitHub Actions macOS runner (run 51309711025, Xcode 26.6):
@@ -36,7 +64,7 @@ What that proof does **not** cover:
 | G4 | Core Data / SQLite history / schema parity | Executed by the macOS CI job, not on this host. Locally it stays `UNVERIFIED` because the gate refuses to report an Apple result it did not run. |
 | G7 | Accessibility and `<3.5 GB` RAM device profile | Needs a simulator or device and Instruments. |
 | G8 | Pinned-simulator snapshot and layout matrix | Needs Xcode snapshots on a pinned simulator. |
-| G10 | Audio engine, haptics, strict mode, 8h Live Activity cap | Needs AVFAudio/CoreHaptics/ActivityKit runtime. |
+| G10 | Audio engine, haptics, strict mode, 8h Live Activity cap | The static half passes; the runtime half needs AVFAudio/CoreHaptics/ActivityKit. |
 | G14 | Failure and edge state matrix | Needs CloudKit states and a simulator. |
 | G13 (partial) | Cold start < 1.2 s, cockpit memory < 150 MB | Needs hardware. The search p95 budget **is** verified in release on Linux. |
 
@@ -58,8 +86,9 @@ What that proof does **not** cover:
 - Haptics, the four procedural audio channels, and lock-screen audio continuation were never heard.
 - CloudKit Dev → Production schema deployment, TestFlight upload, App Store review — none attempted.
 - Signed builds of any kind. Every build claim in this repository refers to `CODE_SIGNING_ALLOWED=NO` compiles,
-  which have not been run either (see G1).
-- watchOS and macOS targets have never been compiled; `project.yml` describes intent, not a proven build.
+  which have not been launched.
+- The iOS and macOS schemes compile (run 51327790455) but have never been launched; watchOS, the watch widget
+  extension and the iOS widget extension have never been compiled at all — that is M4 work.
 
 ## Dataset caveats
 

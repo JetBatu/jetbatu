@@ -5,6 +5,13 @@ import CockpitDesign
 import Foundation
 import SwiftUI
 
+struct HomeBaseGroup: Identifiable, Equatable {
+    let region: AirportRegion
+    let airports: [Airport]
+
+    var id: String { region.rawValue }
+}
+
 @MainActor
 final class AppEnvironment: ObservableObject {
     enum Stage: Equatable {
@@ -32,6 +39,7 @@ final class AppEnvironment: ObservableObject {
     @Published private(set) var customization = CustomizationSelection.default
     @Published private(set) var deviceProfile = DevicePerformanceProfile.current()
     @Published private(set) var accessibilityProfile = AccessibilityProfile.standard
+    @Published private(set) var colorScheme: ColorScheme = .light
 
     @Published var callsignDraft = "Pilot"
     @Published var homeBaseDraft = "LHR"
@@ -44,6 +52,8 @@ final class AppEnvironment: ObservableObject {
     @Published private(set) var lastStampedRoute = ""
     @Published private(set) var message: String?
     @Published var onboardingStep = 0
+    @Published private(set) var studyTags: [String] = []
+    @Published private(set) var arrivalAlertsEnabled = false
     @Published var strictModeEnabled = false
     @Published var graceSeconds: TimeInterval = FocusPolicy.defaultStrictGraceSeconds
     @Published var keepScreenAwake = false
@@ -60,9 +70,16 @@ final class AppEnvironment: ObservableObject {
     static let featuredHomeBases = ["LHR", "JFK", "DXB", "HND", "SYD", "GRU", "JNB", "SIN"]
     static let minuteChoices = [25, 30, 45, 60, 90, 120, 180, 240, 360, 480, 600]
     static let onboardingSceneCount = 5
+    static let maximumStudyTags = 5
+    static let starterStudyTagChoices = [
+        "Deep Work", "Reading", "Writing", "Coding", "Language", "Exam Prep", "Design", "Research",
+    ]
 
     var palette: ThemePalette {
-        CockpitTheme.palette(for: customization.theme)
+        customization.theme.palette(
+            for: colorScheme,
+            contrast: accessibilityProfile.increasedContrast ? .increased : .standard
+        )
     }
 
     func start() async {
@@ -141,6 +158,39 @@ final class AppEnvironment: ObservableObject {
         }
     }
 
+    func featuredHomeBaseGroups() -> [HomeBaseGroup] {
+        guard let store else { return [] }
+        let airports = Self.featuredHomeBases.compactMap { store.airport(withIATA: $0) }
+        return AirportRegion.allCases.compactMap { region in
+            let matches = airports.filter { $0.region == region }
+            return matches.isEmpty ? nil : HomeBaseGroup(region: region, airports: matches)
+        }
+    }
+
+    func isStudyTagSelected(_ tag: String) -> Bool {
+        studyTags.contains(tag)
+    }
+
+    func toggleStudyTag(_ tag: String) {
+        if let index = studyTags.firstIndex(of: tag) {
+            studyTags.remove(at: index)
+        } else if studyTags.count < Self.maximumStudyTags {
+            studyTags.append(tag)
+        }
+    }
+
+    func requestArrivalAlerts() async {
+        guard !arrivalAlertsEnabled else { return }
+        arrivalAlertsEnabled = await ArrivalAlerts.requestAuthorization()
+        if !arrivalAlertsEnabled {
+            message = L10n.string(L10n.onboardingNotificationsDenied)
+        }
+    }
+
+    func skipArrivalAlerts() {
+        arrivalAlertsEnabled = false
+    }
+
     func advanceOnboarding() {
         if onboardingStep + 1 < AppEnvironment.onboardingSceneCount {
             onboardingStep += 1
@@ -167,6 +217,7 @@ final class AppEnvironment: ObservableObject {
         draft.aircraftIndex = customization.aircraftIndex
         do {
             profile = try await log.saveProfile(draft)
+            _ = try await log.replaceStudySubjects(studyTags)
             originIATA = profile?.homeBaseIATA ?? "LHR"
             stage = .planner
             refreshSuggestions()
@@ -237,6 +288,7 @@ final class AppEnvironment: ObservableObject {
     }
 
     func board() async {
+        guard activeSession == nil else { return }
         guard let log, let destination = landingDestination else { return }
         let now = Date()
         let session = FlightSessionDTO(
@@ -255,6 +307,17 @@ final class AppEnvironment: ObservableObject {
         do {
             activeSession = try await log.recordSession(session)
             diversions = 0
+            if arrivalAlertsEnabled {
+                ArrivalAlerts.scheduleArrival(
+                    at: session.targetEndDate,
+                    title: L10n.string(L10n.notificationArrivalTitle),
+                    body: L10n.formatted(
+                        L10n.notificationArrivalBody,
+                        session.originIATA,
+                        session.destinationIATA
+                    )
+                )
+            }
             chime.play(.boardingPassTorn)
             stage = .cockpit
         } catch {
@@ -272,6 +335,7 @@ final class AppEnvironment: ObservableObject {
             )
             landedSession = completed
             activeSession = nil
+            ArrivalAlerts.cancelArrival()
             applyKeepAwake(false)
             chime.play(.landingTouchdown)
             await reloadCollections()
@@ -322,6 +386,11 @@ final class AppEnvironment: ObservableObject {
     func goToLegal(_ document: LegalDocument) { stage = .legal(document) }
 
     func dismissMessage() { message = nil }
+
+    func updateColorScheme(_ scheme: ColorScheme) {
+        guard colorScheme != scheme else { return }
+        colorScheme = scheme
+    }
 
     func updateAccessibility(_ profile: AccessibilityProfile) {
         guard accessibilityProfile != profile else { return }

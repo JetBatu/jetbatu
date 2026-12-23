@@ -90,11 +90,15 @@ enum L10n {
     static let logbookSummary = "logbook.summary"
     static let logbookTitle = "logbook.title"
     static let logbookWorldMap = "logbook.worldMap"
+    static let notificationArrivalBody = "notification.arrival.body"
+    static let notificationArrivalTitle = "notification.arrival.title"
     static let onboardingCallsignLabel = "onboarding.callsign.label"
     static let onboardingContinue = "onboarding.continue"
     static let onboardingFinish = "onboarding.finish"
     static let onboardingHomeBaseLabel = "onboarding.homeBase.label"
+    static let onboardingNotificationsDenied = "onboarding.notifications.denied"
     static let onboardingNotificationsEnable = "onboarding.notifications.enable"
+    static let onboardingNotificationsEnabled = "onboarding.notifications.enabled"
     static let onboardingNotificationsSkip = "onboarding.notifications.skip"
     static let onboardingScene1Body = "onboarding.scene1.body"
     static let onboardingScene1Title = "onboarding.scene1.title"
@@ -125,6 +129,12 @@ enum L10n {
     static let plannerSpeedMode = "planner.speedMode"
     static let plannerSuggestedRoutes = "planner.suggestedRoutes"
     static let plannerTitle = "planner.title"
+    static let regionAfrica = "region.africa"
+    static let regionAsia = "region.asia"
+    static let regionEurope = "region.europe"
+    static let regionNorthAmerica = "region.northAmerica"
+    static let regionOceania = "region.oceania"
+    static let regionSouthAmerica = "region.southAmerica"
     static let settingsAbout = "settings.about"
     static let settingsCustomization = "settings.customization"
     static let settingsLegal = "settings.legal"
@@ -248,11 +258,15 @@ enum L10n {
         "logbook.summary",
         "logbook.title",
         "logbook.worldMap",
+        "notification.arrival.body",
+        "notification.arrival.title",
         "onboarding.callsign.label",
         "onboarding.continue",
         "onboarding.finish",
         "onboarding.homeBase.label",
+        "onboarding.notifications.denied",
         "onboarding.notifications.enable",
+        "onboarding.notifications.enabled",
         "onboarding.notifications.skip",
         "onboarding.scene1.body",
         "onboarding.scene1.title",
@@ -283,6 +297,12 @@ enum L10n {
         "planner.speedMode",
         "planner.suggestedRoutes",
         "planner.title",
+        "region.africa",
+        "region.asia",
+        "region.europe",
+        "region.northAmerica",
+        "region.oceania",
+        "region.southAmerica",
         "settings.about",
         "settings.customization",
         "settings.legal",

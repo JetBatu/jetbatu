@@ -969,6 +969,28 @@
         }
       }
     },
+    "notification.arrival.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ to %@ has landed. Welcome back to focus."
+          }
+        }
+      }
+    },
+    "notification.arrival.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchdown"
+          }
+        }
+      }
+    },
     "onboarding.callsign.label": {
       "extractionState": "manual",
       "localizations": {
@@ -1013,6 +1035,17 @@
         }
       }
     },
+    "onboarding.notifications.denied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrival alerts stay off; enable them later in Settings."
+          }
+        }
+      }
+    },
     "onboarding.notifications.enable": {
       "extractionState": "manual",
       "localizations": {
@@ -1020,6 +1053,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enable arrival alerts"
+          }
+        }
+      }
+    },
+    "onboarding.notifications.enabled": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrival alerts are on"
           }
         }
       }
@@ -1350,6 +1394,72 @@
           "stringUnit": {
             "state": "translated",
             "value": "Planner"
+          }
+        }
+      }
+    },
+    "region.africa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Africa"
+          }
+        }
+      }
+    },
+    "region.asia": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asia"
+          }
+        }
+      }
+    },
+    "region.europe": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Europe"
+          }
+        }
+      }
+    },
+    "region.northAmerica": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "North America"
+          }
+        }
+      }
+    },
+    "region.oceania": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oceania"
+          }
+        }
+      }
+    },
+    "region.southAmerica": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "South America"
           }
         }
       }

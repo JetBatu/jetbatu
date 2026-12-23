@@ -166,7 +166,8 @@ final class DeviceAndPolicyTests: XCTestCase {
 
     func testLiveActivityIsCappedAtEightHours() {
         XCTAssertEqual(FocusPolicy.liveActivityMaximumSeconds, 8 * 60 * 60)
-        XCTAssertEqual(FocusPolicy.liveActivityWindow(plannedSeconds: 27_000), 28_800)
+        XCTAssertEqual(FocusPolicy.liveActivityWindow(plannedSeconds: 27_000), 27_000)
+        XCTAssertEqual(FocusPolicy.liveActivityWindow(plannedSeconds: 30_000), 28_800)
         XCTAssertFalse(FocusPolicy.exceedsLiveActivityCap(plannedSeconds: 28_800))
         XCTAssertTrue(FocusPolicy.exceedsLiveActivityCap(plannedSeconds: 28_801))
         XCTAssertNil(FocusPolicy.refreshBannerKey(plannedSeconds: 3_600))
