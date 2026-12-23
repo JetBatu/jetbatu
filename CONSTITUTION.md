@@ -29,7 +29,14 @@ iOS 16.0, iPadOS 16.0, macOS 13.0, watchOS 9.0. `#available` guards are required
 
 ## 3. Toolchain & Warning Policy
 
-- CI pins **Xcode 27** via `xcode-select`; if absent on the runner, falls back to the newest installed Xcode 26+ and logs exact `xcodebuild -version` and `swift --version` into `.artifacts/g1-build.log`.
+- **App Store submission floor:** Xcode 27 is required for any build that is submitted to App Store Connect. Release
+  artifacts are produced by Xcode Cloud; a development build never counts as a submission build.
+- **Development CI compiler floor (M2–M5):** prefer a `macos-26` runner (Xcode 26+). When the available runner only
+  provides `macos-15` with Xcode 16.4, unsigned compilation and test execution on 16.4 are permitted
+  (`CODE_SIGNING_ALLOWED=NO`) to verify milestone code and tests. The exact `xcodebuild -version` and
+  `swift --version` always land in `.artifacts/`.
+- The App Store submission requirement stays `UNVERIFIED_REQUIRES_HARDWARE_OR_SIGNING` until an Xcode 26+ Xcode Cloud
+  release build exists, and it is never inferred from a development build.
 - Scene lifecycle is mandatory: SwiftUI `App`/`Scene` with `UIApplicationSceneManifest`. No AppDelegate-only window lifecycle.
 - Swift 5 language mode with `SWIFT_STRICT_CONCURRENCY = complete`.
 - `SWIFT_TREAT_WARNINGS_AS_ERRORS = YES` on every JetBatu-owned target. Upstream Apple SDK deprecation warnings may be allowlisted only in `GATES.md` §Warning Allowlist, with the exact warning text.

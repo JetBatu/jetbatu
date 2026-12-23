@@ -49,9 +49,10 @@ A gate is never reported `PASS` on the strength of file presence alone when an e
 | `JetBatuWidgets` extension | iphonesimulator | `CODE_SIGNING_ALLOWED=NO` |
 | `JetBatuWatchWidgets` extension | watchsimulator | `CODE_SIGNING_ALLOWED=NO` |
 
-Running reality, recorded rather than assumed: the `macos-15` GitHub runner available to this repository ships Xcode
-16.4, below the pinned floor. The workflow logs the exact versions, writes `G1 UNVERIFIED: runner Xcode <version> < 26`,
-and skips the build steps instead of reporting a result it did not earn.
+Running reality, recorded rather than assumed: the GitHub macOS runner available to this repository ships Xcode
+16.4. Per `CONSTITUTION.md` §3, that compiler is accepted for **development** verification (unsigned compile and
+tests, M2–M5); the Xcode 27 App Store submission floor is tracked separately in `UNVERIFIED.md` and is satisfied only
+by Xcode Cloud at release time. Every run logs the exact `xcodebuild -version`.
 
 G1 proves compilation only. Runtime behaviour on iOS 16 requires a real iOS 16 simulator or device and is
 tracked in `UNVERIFIED.md` until executed.

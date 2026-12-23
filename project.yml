@@ -28,6 +28,8 @@ settings:
 packages:
   AviationCore:
     path: Packages/AviationCore
+  CloudPersistence:
+    path: Packages/CloudPersistence
 
 fileGroups:
   - CONSTITUTION.md
@@ -39,30 +41,22 @@ fileGroups:
 targets:
   JetBatu:
     type: application
-    platform: [iOS, macOS]
+    platform: iOS
     sources:
       - path: App
         excludes:
           - "Resources/AltIcons"
-      - path: Shared
-    info:
-      path: App/Info.plist
-      properties:
-        CFBundleDisplayName: JetBatu
-        ITSAppUsesNonExemptEncryption: false
-        UIBackgroundModes:
-          - audio
-        UIApplicationSceneManifest:
-          UIApplicationSupportsMultipleScenes: true
-        LSApplicationCategoryType: public.app-category.productivity
+          - "Info-macOS.plist"
+          - "Info.plist"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.jetbatu.app
-        INFOPLIST_KEY_CFBundleDisplayName: JetBatu
-        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
-        ENABLE_PREVIEWS: "YES"
+        INFOPLIST_FILE: App/Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: "YES"
+        ENABLE_PREVIEWS: "YES"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: "NO"
       configs:
         Release:
           SWIFT_COMPILATION_MODE: wholemodule
@@ -77,23 +71,47 @@ targets:
           - group.com.jetbatu.shared
     dependencies:
       - package: AviationCore
-      - target: JetBatuWidgets
-        embed: true
+      - package: CloudPersistence
+
+  JetBatuMac:
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+        excludes:
+          - "Resources/AltIcons"
+          - "Info.plist"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jetbatu.app
+        PRODUCT_NAME: JetBatu
+        INFOPLIST_FILE: App/Info-macOS.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon-macOS
+        ENABLE_HARDENED_RUNTIME: "YES"
+        ENABLE_PREVIEWS: "YES"
+    entitlements:
+      path: App/JetBatuMac.entitlements
+      properties:
+        com.apple.developer.icloud-container-identifiers:
+          - iCloud.com.jetbatu.app
+        com.apple.developer.icloud-services:
+          - CloudKit
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups:
+          - "$(TeamIdentifierPrefix)group.com.jetbatu.shared"
+    dependencies:
+      - package: AviationCore
+      - package: CloudPersistence
 
   JetBatuWidgets:
     type: app-extension
-    platform: [iOS]
+    platform: iOS
     sources:
       - path: Widgets
-    info:
-      path: Widgets/Info.plist
-      properties:
-        CFBundleDisplayName: JetBatu Widgets
-        NSExtension:
-          NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.jetbatu.app.widgets
+        INFOPLIST_FILE: Widgets/Info.plist
         SKIP_INSTALL: "YES"
     entitlements:
       path: Widgets/JetBatuWidgets.entitlements
@@ -102,21 +120,17 @@ targets:
           - group.com.jetbatu.shared
     dependencies:
       - package: AviationCore
+      - package: CloudPersistence
 
   JetBatuWatch:
     type: application
-    platform: [watchOS]
+    platform: watchOS
     sources:
       - path: Watch
-    info:
-      path: Watch/Info.plist
-      properties:
-        CFBundleDisplayName: JetBatu
-        WKApplication: true
-        WKCompanionAppBundleIdentifier: com.jetbatu.app
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.jetbatu.app.watchapp
+        INFOPLIST_FILE: Watch/Info.plist
     entitlements:
       path: Watch/JetBatuWatch.entitlements
       properties:
@@ -124,23 +138,17 @@ targets:
           - group.com.jetbatu.shared
     dependencies:
       - package: AviationCore
-      - target: JetBatuWatchWidgets
-        embed: true
+      - package: CloudPersistence
 
   JetBatuWatchWidgets:
     type: app-extension
-    platform: [watchOS]
+    platform: watchOS
     sources:
       - path: WatchWidgets
-    info:
-      path: WatchWidgets/Info.plist
-      properties:
-        CFBundleDisplayName: JetBatu Watch Widgets
-        NSExtension:
-          NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.jetbatu.app.watchapp.widgets
+        INFOPLIST_FILE: WatchWidgets/Info.plist
         SKIP_INSTALL: "YES"
     entitlements:
       path: WatchWidgets/JetBatuWatchWidgets.entitlements
@@ -149,3 +157,4 @@ targets:
           - group.com.jetbatu.shared
     dependencies:
       - package: AviationCore
+      - package: CloudPersistence
