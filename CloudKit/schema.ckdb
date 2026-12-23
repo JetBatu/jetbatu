@@ -1,0 +1,46 @@
+DEFINE SCHEMA
+    RECORD TYPE CDPilotProfile (
+        "CD_callsign" STRING QUERYABLE SEARCHABLE SORTABLE,
+        "CD_createdAt" TIMESTAMP QUERYABLE SORTABLE,
+        "CD_coverIndex" INT64,
+        "CD_homeBaseIATA" STRING QUERYABLE,
+        "CD_stampInkIndex" INT64,
+        "CD_themeName" STRING QUERYABLE,
+        "CD_updatedAt" TIMESTAMP QUERYABLE SORTABLE,
+        "CD_aircraftIndex" INT64,
+        "CD_studySubjects" REFERENCE,
+        "CD_flightSessions" REFERENCE
+    );
+
+    RECORD TYPE CDStudySubject (
+        "CD_name" STRING QUERYABLE SEARCHABLE SORTABLE,
+        "CD_sortIndex" INT64,
+        "CD_createdAt" TIMESTAMP QUERYABLE SORTABLE,
+        "CD_pilotProfile" REFERENCE QUERYABLE,
+        "CD_flightSessions" REFERENCE
+    );
+
+    RECORD TYPE CDFlightSession (
+        "CD_originIATA" STRING QUERYABLE SORTABLE,
+        "CD_destinationIATA" STRING QUERYABLE SORTABLE,
+        "CD_plannedMinutes" INT64,
+        "CD_elapsedSeconds" INT64,
+        "CD_startedAt" TIMESTAMP QUERYABLE SORTABLE,
+        "CD_landedAt" TIMESTAMP QUERYABLE SORTABLE,
+        "CD_targetEndDate" TIMESTAMP QUERYABLE,
+        "CD_speedMode" STRING QUERYABLE,
+        "CD_wasStrict" INT64,
+        "CD_diversionCount" INT64,
+        "CD_createdAt" TIMESTAMP QUERYABLE SORTABLE,
+        "CD_pilotProfile" REFERENCE QUERYABLE,
+        "CD_studySubject" REFERENCE QUERYABLE,
+        "CD_passportStamp" REFERENCE
+    );
+
+    RECORD TYPE CDPassportStamp (
+        "CD_stampSeed" INT64,
+        "CD_inkedAt" TIMESTAMP QUERYABLE SORTABLE,
+        "CD_originIATA" STRING QUERYABLE SORTABLE,
+        "CD_destinationIATA" STRING QUERYABLE SORTABLE,
+        "CD_flightSession" REFERENCE QUERYABLE
+    );

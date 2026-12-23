@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JetBatu Data and iCloud Transparency</title>
+<style>body{font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:44rem;margin:2rem auto;padding:0 1.25rem;color:#14213d}h1{font-size:1.9rem;margin-bottom:.25rem}h2{font-size:1.15rem;margin-top:2rem}table{border-collapse:collapse;width:100%;margin:1rem 0}th,td{text-align:left;border-bottom:1px solid #dfe3ea;padding:.45rem .3rem;font-size:.95rem}code{background:#f2f4f8;padding:.1rem .3rem;border-radius:3px}small{color:#5b6577}</style>
+</head>
+<body>
+<h1>Data &amp; iCloud Transparency</h1>
+<small>App Store Review Guideline 5.1.1 disclosure for JetBatu version 1.0.</small>
+
+<h2>What JetBatu stores</h2>
+<table>
+<thead><tr><th>Entity</th><th>Holds</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td><code>CDPilotProfile</code></td><td>Callsign, home base airport, theme, passport cover, stamp ink, aircraft silhouette</td><td>Device + private iCloud</td></tr>
+<tr><td><code>CDStudySubject</code></td><td>Study tags you created and their display order</td><td>Device + private iCloud</td></tr>
+<tr><td><code>CDFlightSession</code></td><td>Origin and destination IATA codes, planned minutes, elapsed seconds, start and landing timestamps, speed mode, strict-mode diversions</td><td>Device + private iCloud</td></tr>
+<tr><td><code>CDPassportStamp</code></td><td>Deterministic stamp seed, ink timestamp, route codes</td><td>Device + private iCloud</td></tr>
+</tbody>
+</table>
+<p>No other data is stored. There is no location history, no contact list, no photo, no health sample, and no
+free-form note field.</p>
+
+<h2>Sync status you can see in the app</h2>
+<ul>
+  <li><strong>iCloud active:</strong> changes are written to the private CloudKit database and mirrored between your
+  devices signed in to the same Apple ID.</li>
+  <li><strong>iCloud signed out:</strong> JetBatu states this plainly and keeps working entirely locally. Nothing is
+  queued for a hidden upload.</li>
+  <li><strong>iCloud quota exceeded:</strong> the app explains that Apple's storage is full and that new sessions
+  remain local until space is available.</li>
+  <li><strong>Offline:</strong> sessions record locally and sync when connectivity returns.</li>
+</ul>
+
+<h2>Export My Data</h2>
+<p>Settings → Legal &amp; Compliance → Data &amp; iCloud Transparency offers an export of every record as JSON and as
+CSV (one CSV per entity). The export is produced on your device and handed to the system share sheet; JetBatu does
+not upload it anywhere.</p>
+
+<h2>Delete All Data</h2>
+<p>The same screen offers "Delete All Data (Local &amp; iCloud)". It requires a second, explicit confirmation, then
+deletes every local Core Data object and requests deletion of the corresponding private CloudKit records. Deleting
+the app removes the local container immediately; iCloud deletion requires the in-app action because Apple keeps
+private database records independent of app installation.</p>
+
+<h2>What is never transmitted</h2>
+<p>No analytics events, no crash reports to a vendor, no advertising identifiers, no device fingerprint, and no
+diagnostic payload. Any diagnostic text you choose to copy from About &amp; Support is placed on your clipboard for
+you to send yourself; it is not uploaded automatically.</p>
+
+<small>Revision 1.0.</small>
+</body>
+</html>

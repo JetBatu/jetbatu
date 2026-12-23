@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "notes": "Human-auditable airport priority tiers. Codes only: every name, coordinate, city and country is taken verbatim from the public-domain OurAirports CSV at generation time, never from this file or from model memory. Order inside a tier is irrelevant; tier membership and the expedition outpost list are the audit surface.",
+  "datasetSource": "OurAirports airports.csv (public domain, https://ourairports.com/data/)",
+  "tiers": [
+    {
+      "tier": 1,
+      "label": "Global Mega-Hub",
+      "iata": [
+        "ATL", "DXB", "DFW", "LHR", "HND", "LAX", "ORD", "DEL", "CDG", "PVG",
+        "AMS", "FRA", "IST", "CAN", "JFK", "SIN", "DEN", "ICN", "BKK", "SFO",
+        "LAS", "CLT", "MIA", "SEA", "MAD", "BCN", "MUC", "HKG", "DOH", "NRT",
+        "PEK", "SYD", "YYZ", "GRU", "MEX", "JNB", "EWR", "BOS", "KUL", "CGK",
+        "MNL", "TPE", "AUH", "BOM", "IAH", "PHX", "LGW", "FCO", "MEL", "ZRH"
+      ]
+    },
+    {
+      "tier": 2,
+      "label": "Major Regional Hub",
+      "iata": [
+        "CAI", "CPT", "NBO", "LOS", "ADD", "CMN", "ALG", "TUN", "ACC", "ABJ",
+        "DAR", "EBB", "KGL", "HRE", "LUN", "GBE", "WDH", "MRU", "SEZ", "TNR",
+        "DZA", "MPM", "LAD", "FIH", "KAN", "LFW", "COO", "LXR", "SSH", "HRG",
+        "RAK", "TNG", "OUA", "BKO", "NIM", "DKR", "DSS", "BZV", "NDJ", "ASM",
+        "JIB", "MGQ", "TMS", "SID", "ROB", "FNA", "CKY", "BJL", "OXB", "KRT",
+        "BLR", "MAA", "CCU", "HYD", "COK", "AMD", "GOI", "TRV", "PNQ", "KHI",
+        "LHE", "ISB", "DAC", "CMB", "KTM", "MLE", "HAN", "SGN", "DAD", "DMK",
+        "HKT", "CNX", "BKI", "PEN", "DPS", "SUB", "CEB", "KHH", "MFM", "PKX",
+        "SHA", "SZX", "CTU", "CKG", "XIY", "KMG", "HGH", "NKG", "WUH", "TAO",
+        "XMN", "TSN", "HAK", "URC", "TAS", "ALA", "NQZ", "DYU", "ASB", "GYD",
+        "TBS", "EVN", "IKA", "MHD", "SYZ", "BGW", "EBL", "AMM", "BEY", "DAM",
+        "TLV", "RUH", "JED", "DMM", "MED", "SHJ", "KWI", "BAH", "MCT", "ADE",
+        "PBH", "GGG", "SYX", "LJG", "BSD", "BNE", "PER", "ADL", "OOL", "CNS",
+        "HBA", "DRW", "AKL", "WLG", "CHC", "ZQN", "NAN", "PPT", "NOU", "APW",
+        "RAR", "TRW", "GUM", "KWA", "TKK", "SUV", "VLI", "HIR", "POM", "INU",
+        "LYR", "TBU", "IUE", "FUN", "STN", "LTN", "MAN", "EDI", "BHX", "BRS",
+        "DUB", "ORK", "ORY", "NCE", "LYS", "MRS", "TLS", "BOD", "RTM", "BRU",
+        "LUX", "BER", "DUS", "HAM", "STR", "CGN", "GVA", "BSL", "VIE", "SAL",
+        "AGP", "PMI", "LPA", "TFS", "ACE", "VLC", "SVQ", "BIO", "LIS", "OPO",
+        "FAO", "FNC", "RAI", "MXP", "LIN", "VCE", "NAP", "BLQ", "FLR", "PMO",
+        "CTA", "BGY", "CPH", "ARN", "GOT", "OSL", "BGO", "HEL", "KEF", "RKV",
+        "TLL", "RIX", "VNO", "WAW", "KRK", "GDN", "PRG", "BTS", "BUD", "OTP",
+        "CLJ", "SOF", "VAR", "BOJ", "ATH", "SKG", "HER", "RHO", "CHQ", "SAW",
+        "ESB", "AYT", "ADB", "DLM", "LCA", "PFO", "MLA", "ZAG", "DBV", "SPU",
+        "BEG", "TGD", "SJJ", "SKP", "TIA", "ODS", "KBP", "LWO", "MSQ", "LED",
+        "SVO", "DME", "VKO", "KZN", "AER", "ROV", "IOM", "JER", "GCI", "SZG",
+        "INN", "GRZ", "BLL", "AAL", "TRD", "SVG", "TOS", "OUL", "TKU", "RVN",
+        "LGA", "OAK", "SJC", "PDX", "FLL", "MCO", "TPA", "RDU", "BWI", "DCA",
+        "IAD", "PHL", "DTW", "MSP", "HOU", "AUS", "SAT", "DAL", "STL", "MCI",
+        "SLC", "SAN", "TUS", "ABQ", "MSY", "BNA", "IND", "CMH", "CLE", "PIT",
+        "CVG", "MKE", "YVR", "YUL", "YYC", "YOW", "YEG", "YHZ", "YWG", "YQB",
+        "CUN", "GDL", "MTY", "TIJ", "SJD", "PVR", "HAV", "SDQ", "SJU", "PTY",
+        "SJO", "GUA", "TGU", "MGA", "BZE", "KIN", "MBJ", "NAS", "AUA", "CUR",
+        "BGI", "POS", "GND", "SXM", "ANU", "PUJ", "STT", "BDA", "GCM", "HNL",
+        "ANC", "OGG", "KOA", "FAI", "JNU", "SIT", "KTN", "CGH", "GIG", "BSB",
+        "CNF", "POA", "CWB", "SSA", "REC", "FOR", "MAO", "BEL", "FLN", "VCP",
+        "EZE", "AEP", "COR", "MDZ", "SCL", "LIM", "CUZ", "BOG", "MDE", "CTG",
+        "UIO", "GYE", "CCS", "MVD", "ASU", "LPB", "VVI", "USH", "GOH", "PBM",
+        "GEO", "CAY", "PMC", "IPC", "GPS", "PUQ", "IQQ"
+      ]
+    }
+  ],
+  "expeditionOutposts": [
+    "LYR", "USH", "GOH", "IPC", "GPS", "PBH", "ZQN", "PPT", "NAN", "MRU",
+    "SEZ", "SID", "ANC", "HNL"
+  ]
+}

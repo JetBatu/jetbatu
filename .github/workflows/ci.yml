@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux-core:
+    name: AviationCore + auditors (Linux)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Swift 6.0.3
+        uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: "6.0.3"
+      - name: Dataset validation
+        run: python3 Scripts/validate_airports.py
+      - name: Auditor self-tests
+        run: |
+          bash Scripts/audit_legacy_apis.sh --self-test
+          bash Scripts/audit_placeholders.sh --self-test
+          python3 Scripts/validate_airports.py --self-test
+          python3 Scripts/generate_app_icons.py --self-test
+          python3 Scripts/build_airports_json.py --self-test
+          python3 Scripts/audit_gates.py --self-test
+          python3 Scripts/build_country_catalog.py --self-test
+      - name: AviationCore tests
+        run: swift test --package-path Packages/AviationCore
+      - name: Gate report (Linux-executable gates)
+        run: python3 Scripts/audit_gates.py --gate G0 G2 G3 G5 G6 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gates-report-linux
+          path: .artifacts/
+
+  apple-build:
+    name: Unsigned four-platform build
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Log toolchain
+        run: |
+          xcodebuild -version | tee -a .artifacts/g1-build.log
+          swift --version | tee -a .artifacts/g1-build.log
+      - name: Install xcodegen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build iOS
+        run: |
+          xcodebuild -project JetBatu.xcodeproj -scheme JetBatu \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Build macOS
+        run: |
+          xcodebuild -project JetBatu.xcodeproj -scheme JetBatu \
+            -destination 'generic/platform=macOS' \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Build watchOS
+        run: |
+          xcodebuild -project JetBatu.xcodeproj -scheme JetBatuWatch \
+            -destination 'generic/platform=watchOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build

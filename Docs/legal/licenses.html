@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JetBatu Open-Source Licenses and Attributions</title>
+<style>body{font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:44rem;margin:2rem auto;padding:0 1.25rem;color:#14213d}h1{font-size:1.9rem;margin-bottom:.25rem}h2{font-size:1.15rem;margin-top:2rem}pre{background:#f2f4f8;padding:1rem;overflow:auto;font-size:.85rem;border-radius:4px}small{color:#5b6577}</style>
+</head>
+<body>
+<h1>Open-Source Licenses &amp; Attributions</h1>
+<small>JetBatu version 1.0.</small>
+
+<h2>Airport data — OurAirports (public domain)</h2>
+<p>JetBatu's airport dataset is generated from the OurAirports <code>airports.csv</code> release at
+<code>https://ourairports.com/data/</code>, which its authors place in the public domain. Names, IATA and ICAO codes,
+cities, countries, elevations, and coordinates in <code>airports.json</code> are derived from that release and are not
+hand-authored. Regeneration is reproducible through <code>Scripts/build_airports_json.py</code>, and the file carries a
+validated SHA-256 checksum.</p>
+
+<h2>JetBatu source — MIT License</h2>
+<pre>MIT License
+
+Copyright (c) 2026 JetBatu
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+
+<h2>Apple frameworks</h2>
+<p>JetBatu links Apple system frameworks — SwiftUI, Foundation, Core Data, CloudKit, MapKit, AVFAudio, CoreHaptics,
+WidgetKit, ActivityKit, WatchConnectivity, Charts, and Swift standard library concurrency primitives. These are used
+under the Apple Developer Program License Agreement and are not redistributed by this project.</p>
+
+<h2>Generated assets</h2>
+<p>The four app icon variants are generated procedurally by <code>Scripts/generate_app_icons.py</code> using only the
+Python standard library; the script is part of this project and is covered by the MIT License above. No third-party
+image, font, or sound asset is bundled. The four audio channels are synthesised at runtime by
+<code>AVAudioEngine</code>; no audio files ship with the app.</p>
+
+<h2>No third-party SDKs</h2>
+<p>This list is exhaustive. JetBatu contains no analytics SDK, no advertising SDK, no attribution SDK, and no
+networking library beyond Apple's own URL loading system, which the app uses only to download the public-domain
+airport dataset at build time, never at runtime.</p>
+
+<small>Revision 1.0.</small>
+</body>
+</html>

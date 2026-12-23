@@ -1,0 +1,616 @@
+#!/usr/bin/env python3
+"""Execute the JetBatu acceptance gates and write .artifacts/gates-report.json.
+
+    python3 Scripts/audit_gates.py                 run every gate
+    python3 Scripts/audit_gates.py --scope M0      run only the gates a milestone owns
+    python3 Scripts/audit_gates.py --gate G0 G2    run specific gates
+    python3 Scripts/audit_gates.py --self-test     prove the reporter and gate logic behave
+
+Status values are exactly PASS, FAIL, or UNVERIFIED_REQUIRES_HARDWARE_OR_SIGNING.
+A gate that cannot run in this environment is UNVERIFIED, never PASS.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Callable
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+ARTIFACTS = REPO_ROOT / ".artifacts"
+REPORT_PATH = ARTIFACTS / "gates-report.json"
+
+PASS = "PASS"
+FAIL = "FAIL"
+UNVERIFIED = "UNVERIFIED_REQUIRES_HARDWARE_OR_SIGNING"
+
+MILESTONE_SCOPE: dict[str, tuple[str, ...]] = {
+    "M0": ("G0", "G2"),
+    "M1": ("G3",),
+    "M2": ("G4",),
+    "M3": ("G5", "G6", "G9", "G11", "G12"),
+    "M4": ("G1", "G10"),
+    "M5": ("G7", "G8", "G13", "G14", "G15"),
+    "M6": ("G16",),
+}
+
+GATE_NAMES: dict[str, str] = {
+    "G0": "Repo hygiene and auditor self-tests",
+    "G1": "Four-platform unsigned build",
+    "G2": "Global airport dataset",
+    "G3": "Pure-Swift physics and timer",
+    "G4": "Core Data, SQLite history and schema parity",
+    "G5": "Legacy API audit",
+    "G6": "Zero placeholders",
+    "G7": "Accessibility and legacy device profile",
+    "G8": "Pinned snapshot and layout matrix",
+    "G9": "Personalization and icons",
+    "G10": "Audio, haptics, strict mode and 8h Live Activity cap",
+    "G11": "English-only localisation",
+    "G12": "Legal suite and per-target privacy manifests",
+    "G13": "Performance budgets",
+    "G14": "Failure and edge state matrix",
+    "G15": "Traceability",
+    "G16": "App Store release kit",
+}
+
+PRIVACY_TARGETS = (
+    "App/PrivacyInfo.xcprivacy",
+    "Widgets/PrivacyInfo.xcprivacy",
+    "Watch/PrivacyInfo.xcprivacy",
+    "WatchWidgets/PrivacyInfo.xcprivacy",
+)
+
+LEGAL_PAGES = (
+    "Docs/legal/privacy.html",
+    "Docs/legal/terms.html",
+    "Docs/legal/data-transparency.html",
+    "Docs/legal/licenses.html",
+    "Docs/legal/about.html",
+)
+
+APPSTORE_FILES = (
+    "Docs/appstore/metadata.md",
+    "Docs/appstore/keywords.md",
+    "Docs/appstore/privacy-nutrition-label.md",
+    "Docs/appstore/review-notes.md",
+    "Docs/appstore/testflight-versioning.md",
+    "ExportOptions.plist",
+)
+
+SECRET_PATTERNS = (
+    re.compile(r"AKIA[0-9A-Z]{16}"),
+    re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
+    re.compile(r"ghp_[A-Za-z0-9]{36}"),
+    re.compile(r"sk-[A-Za-z0-9]{32,}"),
+    re.compile(r"(?i)(api[_-]?key|secret[_-]?key|password)\s*[:=]\s*['\"][^'\"]{12,}['\"]"),
+)
+
+
+class GateResult:
+    def __init__(self, gate: str, status: str, detail: str, log: str = "") -> None:
+        self.gate = gate
+        self.status = status
+        self.detail = detail
+        self.log = log
+
+    def as_dict(self) -> dict[str, str]:
+        return {
+            "gate": self.gate,
+            "name": GATE_NAMES[self.gate],
+            "status": self.status,
+            "detail": self.detail,
+            "log": self.log,
+        }
+
+
+def run(command: list[str], timeout: int = 1800, cwd: Path | None = None) -> tuple[int, str]:
+    try:
+        completed = subprocess.run(
+            command,
+            cwd=str(cwd or REPO_ROOT),
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+        )
+    except FileNotFoundError:
+        return 127, f"{command[0]} not found"
+    except subprocess.TimeoutExpired:
+        return 124, f"timed out after {timeout}s"
+    return completed.returncode, (completed.stdout + completed.stderr).strip()
+
+
+def shell(script: str, *arguments: str, timeout: int = 1800) -> tuple[int, str]:
+    return run(["bash", str(REPO_ROOT / script), *arguments], timeout=timeout)
+
+
+def write_log(name: str, content: str) -> str:
+    ARTIFACTS.mkdir(parents=True, exist_ok=True)
+    path = ARTIFACTS / f"{name}.log"
+    path.write_text(content + "\n", encoding="utf-8")
+    return str(path.relative_to(REPO_ROOT))
+
+
+def missing(paths: list[str] | tuple[str, ...]) -> list[str]:
+    return [path for path in paths if not (REPO_ROOT / path).exists()]
+
+
+def swift_version() -> str | None:
+    for candidate in ("swift", str(Path.home() / "swift/usr/bin/swift")):
+        if shutil.which(candidate) or Path(candidate).exists():
+            code, output = run([candidate, "--version"])
+            if code == 0:
+                return output.splitlines()[0] if output else "unknown"
+    return None
+
+
+def gate_g0() -> GateResult:
+    required = ("README.md", "LICENSE", ".gitignore", ".swift-format", "CONSTITUTION.md", "GATES.md", "PROGRESS.md")
+    absent = missing(required)
+    if absent:
+        return GateResult("G0", FAIL, f"missing governance files: {', '.join(absent)}")
+
+    secrets: list[str] = []
+    for path in REPO_ROOT.rglob("*"):
+        if not path.is_file() or ".git" in path.parts or ".artifacts" in path.parts:
+            continue
+        if path.suffix not in {".md", ".swift", ".py", ".sh", ".yml", ".yaml", ".json", ".plist", ".html", ".ckdb"}:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        for pattern in SECRET_PATTERNS:
+            if pattern.search(text):
+                secrets.append(str(path.relative_to(REPO_ROOT)))
+                break
+    if secrets:
+        return GateResult("G0", FAIL, f"possible secret in: {', '.join(sorted(set(secrets)))}")
+
+    audits = (
+        ("Scripts/audit_legacy_apis.sh", "--self-test"),
+        ("Scripts/audit_placeholders.sh", "--self-test"),
+        ("Scripts/validate_airports.py", "--self-test"),
+        ("Scripts/generate_app_icons.py", "--self-test"),
+        ("Scripts/build_airports_json.py", "--self-test"),
+        ("Scripts/build_country_catalog.py", "--self-test"),
+    )
+    transcripts: list[str] = []
+    for script, flag in audits:
+        if script.endswith(".py"):
+            code, output = run([sys.executable, str(REPO_ROOT / script), flag])
+        else:
+            code, output = shell(script, flag)
+        transcripts.append(f"$ {script} {flag}\nexit={code}\n{output}")
+        if code != 0:
+            write_log("g0-auditor-self-tests", "\n\n".join(transcripts))
+            return GateResult(
+                "G0",
+                FAIL,
+                f"{script} {flag} exited {code}",
+                "logfile: .artifacts/g0-auditor-self-tests.log",
+            )
+    log = write_log("g0-auditor-self-tests", "\n\n".join(transcripts))
+    return GateResult("G0", PASS, "hygiene, secret scan and 6 auditor self-tests clean", f"logfile: {log}")
+
+
+def gate_g1() -> GateResult:
+    if sys.platform != "darwin":
+        return GateResult(
+            "G1",
+            UNVERIFIED,
+            "xcodebuild and xcodegen require macOS with Xcode 27 (or 26+); not available on "
+            f"{platform.system()}",
+        )
+    if shutil.which("xcodegen") is None:
+        return GateResult("G1", FAIL, "xcodegen is not installed on this macOS host")
+    code, output = run(["xcodegen", "generate"])
+    log = write_log("g1-xcodegen", output)
+    if code != 0:
+        return GateResult("G1", FAIL, "xcodegen generate failed", f"logfile: {log}")
+    return GateResult("G1", UNVERIFIED, "xcodegen succeeded; xcodebuild run with CODE_SIGNING_ALLOWED=NO is CI-only")
+
+
+def gate_g2() -> GateResult:
+    code, output = run([sys.executable, str(REPO_ROOT / "Scripts/validate_airports.py")])
+    log = write_log("g2-airports", output)
+    if code != 0:
+        return GateResult("G2", FAIL, output.splitlines()[0] if output else "validate_airports failed", f"logfile: {log}")
+    return GateResult("G2", PASS, output, f"logfile: {log}")
+
+
+def gate_g3() -> GateResult:
+    package = REPO_ROOT / "Packages/AviationCore"
+    if not package.exists():
+        return GateResult("G3", FAIL, "Packages/AviationCore is absent")
+    swift = swift_version()
+    if swift is None:
+        return GateResult("G3", UNVERIFIED, "no Swift toolchain on PATH")
+    code, output = run(["swift", "test", "--package-path", str(package)], timeout=1800)
+    log = write_log("g3-aviationcore-tests", f"{swift}\n\n{output}")
+    if code != 0:
+        return GateResult("G3", FAIL, f"swift test failed on {swift}", f"logfile: {log}")
+    summary = next((line.strip() for line in reversed(output.splitlines()) if "Executed" in line), "swift test passed")
+    return GateResult("G3", PASS, f"{swift}; {summary}", f"logfile: {log}")
+
+
+def gate_g4() -> GateResult:
+    sources = REPO_ROOT / "Packages/CloudPersistence"
+    if not sources.exists():
+        return GateResult("G4", FAIL, "Packages/CloudPersistence is absent")
+    if sys.platform != "darwin":
+        return GateResult(
+            "G4",
+            UNVERIFIED,
+            "Core Data, CloudKit and NSPersistentHistoryTracking require Apple frameworks; "
+            f"cannot execute on {platform.system()}",
+        )
+    return GateResult("G4", UNVERIFIED, "macOS detected; run xcodebuild test -scheme CloudPersistence for evidence")
+
+
+def gate_g5() -> GateResult:
+    code, output = shell("Scripts/audit_legacy_apis.sh")
+    log = write_log("g5-legacy-apis", output)
+    if code != 0:
+        return GateResult("G5", FAIL, output.splitlines()[0] if output else "legacy API violations", f"logfile: {log}")
+    return GateResult("G5", PASS, output, f"logfile: {log}")
+
+
+def gate_g6() -> GateResult:
+    code, output = shell("Scripts/audit_placeholders.sh")
+    log = write_log("g6-placeholders", output)
+    if code != 0:
+        return GateResult("G6", FAIL, output.splitlines()[0] if output else "placeholders found", f"logfile: {log}")
+    return GateResult("G6", PASS, output, f"logfile: {log}")
+
+
+def count_swift_matches(pattern: str, root: str) -> int:
+    matcher = re.compile(pattern)
+    total = 0
+    for path in (REPO_ROOT / root).rglob("*.swift"):
+        try:
+            text = path.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        total += len(matcher.findall(text))
+    return total
+
+
+def gate_g7() -> GateResult:
+    if sys.platform != "darwin":
+        return GateResult(
+            "G7",
+            UNVERIFIED,
+            "VoiceOver, Dynamic Type, haptics and sub-3.5GB device profiling need a simulator or device",
+        )
+    return GateResult("G7", UNVERIFIED, "macOS detected; run JetBatuTests Accessibility suite for evidence")
+
+
+def gate_g8() -> GateResult:
+    if sys.platform != "darwin":
+        return GateResult("G8", UNVERIFIED, "pinned-simulator snapshots require Xcode and a booted simulator")
+    return GateResult("G8", UNVERIFIED, "macOS detected; run SnapshotTests against the pinned simulator")
+
+
+def gate_g9() -> GateResult:
+    problems: list[str] = []
+    icon_sets = {
+        "App/Assets.xcassets/AppIcon.appiconset": 13,
+        "App/Assets.xcassets/AppIcon-macOS.appiconset": 7,
+    }
+    for relative, minimum in icon_sets.items():
+        directory = REPO_ROOT / relative
+        if not directory.exists():
+            problems.append(f"{relative} is missing")
+            continue
+        pngs = sorted(directory.glob("*.png"))
+        if len(pngs) < minimum:
+            problems.append(f"{relative} holds {len(pngs)} PNGs, need >= {minimum}")
+        contents = directory / "Contents.json"
+        if not contents.exists():
+            problems.append(f"{relative}/Contents.json is missing")
+    alternates = list((REPO_ROOT / "App/Resources/AltIcons").glob("AppIcon-*.png"))
+    variant_names = {path.name.split("-")[1] for path in alternates}
+    if len(variant_names) != 4:
+        problems.append(f"expected 4 icon variants, found {sorted(variant_names)}")
+
+    themes = count_swift_matches(r"case terminalPaper|case oledCockpit|case radarEmerald", "App")
+    covers = count_swift_matches(r"case (paper|leather|linen|canvas|oxblood)", "App")
+    if themes < 3:
+        problems.append("theme palette enums not found in App sources")
+    if covers < 3:
+        problems.append("passport cover enum not found in App sources")
+
+    if problems:
+        return GateResult("G9", FAIL, "; ".join(problems))
+    return GateResult("G9", PASS, f"{len(alternates)} alternate icons across 4 variants, theme and cover enums present")
+
+
+def gate_g10() -> GateResult:
+    problems: list[str] = []
+    info_plists = [path for path in (REPO_ROOT / "App").rglob("Info.plist")]
+    if not info_plists:
+        problems.append("App/Info.plist is missing")
+    else:
+        joined = "\n".join(path.read_text(encoding="utf-8", errors="ignore") for path in info_plists)
+        if "audio" not in joined:
+            problems.append("UIBackgroundModes does not include audio")
+    if count_swift_matches(r"AVAudioSourceNode", "App") == 0:
+        problems.append("no AVAudioSourceNode procedural synthesis found")
+    if count_swift_matches(r"LiveActivityWindow|eightHour|8 \* 3600|28800", "App") == 0:
+        problems.append("no 8-hour Live Activity cap found")
+    if problems:
+        return GateResult("G10", FAIL, "; ".join(problems))
+    return GateResult("G10", PASS, "audio background mode, procedural synthesis and 8h cap present")
+
+
+def gate_g11() -> GateResult:
+    catalog = REPO_ROOT / "App/Resources/Localizable.xcstrings"
+    if not catalog.exists():
+        return GateResult("G11", FAIL, "App/Resources/Localizable.xcstrings is missing")
+    try:
+        document = json.loads(catalog.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        return GateResult("G11", FAIL, f"Localizable.xcstrings is not valid JSON: {error}")
+    if document.get("sourceLanguage") != "en":
+        return GateResult("G11", FAIL, f"sourceLanguage is {document.get('sourceLanguage')!r}, expected 'en'")
+    locales: set[str] = set()
+    for entry in document.get("strings", {}).values():
+        locales.update(entry.get("localizations", {}).keys())
+    if locales - {"en"}:
+        return GateResult("G11", FAIL, f"unexpected locales present: {sorted(locales - {'en'})}")
+    if not document.get("strings"):
+        return GateResult("G11", FAIL, "the string catalog is empty")
+    return GateResult("G11", PASS, f"single 'en' locale with {len(document['strings'])} keys")
+
+
+def gate_g12() -> GateResult:
+    problems: list[str] = []
+    absent_privacy = missing(PRIVACY_TARGETS)
+    if absent_privacy:
+        problems.append(f"missing privacy manifests: {', '.join(absent_privacy)}")
+    absent_legal = missing(LEGAL_PAGES)
+    if absent_legal:
+        problems.append(f"missing legal pages: {', '.join(absent_legal)}")
+
+    for path in PRIVACY_TARGETS:
+        target = REPO_ROOT / path
+        if not target.exists():
+            continue
+        text = target.read_text(encoding="utf-8", errors="ignore")
+        if "35F9.1" in text:
+            problems.append(f"{path} declares 35F9.1 although systemUptime is banned")
+        if "<true/>" in text and "NSPrivacyTracking" in text:
+            if re.search(r"<key>NSPrivacyTracking</key>\s*<true/>", text):
+                problems.append(f"{path} enables tracking")
+
+    info_text = "\n".join(
+        path.read_text(encoding="utf-8", errors="ignore") for path in (REPO_ROOT / "App").rglob("*.plist")
+    )
+    if info_text and "ITSAppUsesNonExemptEncryption" not in info_text:
+        problems.append("ITSAppUsesNonExemptEncryption is not declared")
+
+    legal_screens = count_swift_matches(r"case (privacy|terms|dataTransparency|licenses|about)\b", "App")
+    if legal_screens < 5:
+        problems.append("the five in-app legal screens are not implemented yet")
+    if count_swift_matches(r"(?i)aviation safety|not for navigation|simulated", "App") < 2:
+        problems.append("aviation safety disclaimer copy not found in App sources")
+
+    if problems:
+        return GateResult("G12", FAIL, "; ".join(problems))
+    return GateResult("G12", PASS, "5 legal screens, 4 privacy manifests, no tracking, encryption declaration clean")
+
+
+def gate_g13() -> GateResult:
+    package = REPO_ROOT / "Packages/AviationCore"
+    benchmark = package / "Tests/AviationCoreTests/AirportSearchTests.swift"
+    if not benchmark.exists():
+        return GateResult("G13", FAIL, "no search performance benchmark exists for the search p95 budget")
+    swift = swift_version()
+    if swift is None:
+        return GateResult("G13", UNVERIFIED, "no Swift toolchain, so the release-mode benchmark cannot run")
+    code, output = run(
+        ["swift", "test", "-c", "release", "--package-path", str(package), "--filter", "AirportSearchTests"],
+        timeout=1800,
+    )
+    log = write_log("g13-search-performance", f"{swift}\n\n{output}")
+    if code != 0:
+        return GateResult("G13", FAIL, "the release-mode search benchmark exceeded its budget", f"logfile: {log}")
+    if sys.platform != "darwin":
+        return GateResult(
+            "G13",
+            UNVERIFIED,
+            "release-mode search p95 passed under 1 ms; cold-start and cockpit memory budgets need Apple hardware",
+            f"logfile: {log}",
+        )
+    return GateResult("G13", UNVERIFIED, "search p95 passed; run the hardware suite for cold-start and memory",
+                      f"logfile: {log}")
+
+
+def gate_g14() -> GateResult:
+    if sys.platform != "darwin":
+        return GateResult("G14", UNVERIFIED, "the failure matrix needs CloudKit states and a simulator")
+    return GateResult("G14", UNVERIFIED, "macOS detected; run EdgeStateTests for evidence")
+
+
+def gate_g15() -> GateResult:
+    requirements: set[str] = set()
+    for path in sorted((REPO_ROOT / "SPEC").glob("*.md")):
+        requirements.update(re.findall(r"REQ-[A-Z]+-\d{3}", path.read_text(encoding="utf-8")))
+    traceability = REPO_ROOT / "TRACEABILITY.md"
+    if not traceability.exists():
+        return GateResult("G15", FAIL, "TRACEABILITY.md is missing")
+    text = traceability.read_text(encoding="utf-8")
+    traced = set(re.findall(r"REQ-[A-Z]+-\d{3}", text))
+    orphans = sorted(requirements - traced)
+    unknown = sorted(traced - requirements)
+    if orphans:
+        return GateResult("G15", FAIL, f"{len(orphans)} requirements have no trace entry: {', '.join(orphans[:8])}")
+    if unknown:
+        return GateResult("G15", FAIL, f"traceability references unknown requirements: {', '.join(unknown[:8])}")
+    return GateResult("G15", PASS, f"all {len(requirements)} SPEC requirements traced with zero orphans")
+
+
+def gate_g16() -> GateResult:
+    absent = missing(APPSTORE_FILES)
+    if absent:
+        return GateResult("G16", FAIL, f"missing release artifacts: {', '.join(absent)}")
+    if not (REPO_ROOT / "ci_scripts/ci_post_clone.sh").exists():
+        return GateResult("G16", FAIL, "ci_scripts/ci_post_clone.sh is missing")
+    return GateResult("G16", PASS, f"{len(APPSTORE_FILES)} release artifacts and the post-clone hook are present")
+
+
+GATE_RUNNERS: dict[str, Callable[[], GateResult]] = {
+    "G0": gate_g0,
+    "G1": gate_g1,
+    "G2": gate_g2,
+    "G3": gate_g3,
+    "G4": gate_g4,
+    "G5": gate_g5,
+    "G6": gate_g6,
+    "G7": gate_g7,
+    "G8": gate_g8,
+    "G9": gate_g9,
+    "G10": gate_g10,
+    "G11": gate_g11,
+    "G12": gate_g12,
+    "G13": gate_g13,
+    "G14": gate_g14,
+    "G15": gate_g15,
+    "G16": gate_g16,
+}
+
+
+def execute(gates: list[str]) -> list[GateResult]:
+    results: list[GateResult] = []
+    for gate in gates:
+        runner = GATE_RUNNERS.get(gate)
+        if runner is None:
+            results.append(GateResult(gate, FAIL, "unknown gate id"))
+            continue
+        try:
+            results.append(runner())
+        except Exception as error:  # noqa: BLE001 - reported as a failing gate
+            results.append(GateResult(gate, FAIL, f"{type(error).__name__}: {error}"))
+    return results
+
+
+def summarise(results: list[GateResult]) -> dict[str, object]:
+    counts = {PASS: 0, FAIL: 0, UNVERIFIED: 0}
+    for result in results:
+        counts[result.status] = counts.get(result.status, 0) + 1
+    return {
+        "generatedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+        "platform": f"{platform.system()} {platform.release()}",
+        "python": platform.python_version(),
+        "swift": swift_version(),
+        "xcode": shutil.which("xcodebuild") or "absent",
+        "summary": counts,
+        "gates": [result.as_dict() for result in results],
+    }
+
+
+def print_board(results: list[GateResult]) -> None:
+    for result in results:
+        print(f"{result.gate:<4} {result.status:<42} {result.detail}")
+
+
+def self_test() -> int:
+    failures: list[str] = []
+
+    def check(condition: bool, label: str) -> None:
+        if not condition:
+            failures.append(label)
+
+    check(set(GATE_NAMES) == set(GATE_RUNNERS), "every named gate has a runner")
+    check(set(GATE_NAMES) == {f"G{index}" for index in range(17)}, "gates G0 through G16 are all declared")
+    check(set(sum(MILESTONE_SCOPE.values(), ())) <= set(GATE_NAMES), "milestone scopes only reference real gates")
+    check({PASS, FAIL, UNVERIFIED} == {"PASS", "FAIL", "UNVERIFIED_REQUIRES_HARDWARE_OR_SIGNING"},
+          "status vocabulary is exactly the three documented values")
+
+    temp = ARTIFACTS / "_selftest"
+    temp.mkdir(parents=True, exist_ok=True)
+    sample = [GateResult("G0", PASS, "ok"), GateResult("G1", UNVERIFIED, "no mac"), GateResult("G2", FAIL, "bad")]
+    report = summarise(sample)
+    check(report["summary"] == {PASS: 1, FAIL: 1, UNVERIFIED: 1}, "summary counts each status once")
+    check(len(report["gates"]) == 3, "report carries every gate")
+    check(report["gates"][0]["name"] == GATE_NAMES["G0"], "report embeds the gate name")
+    encoded = json.dumps(report)
+    check(UNVERIFIED in encoded, "unverified status survives JSON encoding")
+    (temp / "sample.json").write_text(encoded, encoding="utf-8")
+    check(json.loads((temp / "sample.json").read_text(encoding="utf-8"))["summary"][FAIL] == 1,
+          "written report is valid JSON")
+
+    unknown = execute(["G99"])
+    check(unknown[0].status == FAIL, "an unknown gate fails rather than passing")
+
+    if sys.platform != "darwin":
+        for gate in ("G1", "G7", "G8", "G14"):
+            check(
+                GATE_RUNNERS[gate]().status == UNVERIFIED,
+                f"{gate} must be UNVERIFIED on {platform.system()}, never PASS",
+            )
+        check(
+            GATE_RUNNERS["G4"]().status != PASS,
+            "G4 must never report PASS on a non-Apple platform, even when its sources exist",
+        )
+
+    for marker in ("35F9.1", "systemUptime"):
+        check(marker not in "".join(PRIVACY_TARGETS), f"{marker} must not appear in the manifest list")
+
+    shutil.rmtree(temp, ignore_errors=True)
+
+    if failures:
+        print(f"audit_gates.py --self-test: FAIL ({len(failures)} assertions)")
+        for failure in failures:
+            print(f"  - {failure}")
+        return 1
+    print("audit_gates.py --self-test: PASS")
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description="Execute JetBatu acceptance gates")
+    parser.add_argument("--gate", nargs="+", default=None, help="gate ids, e.g. G0 G2")
+    parser.add_argument("--scope", choices=sorted(MILESTONE_SCOPE), help="run the gates a milestone owns")
+    parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--no-write", action="store_true", help="do not update gates-report.json")
+    args = parser.parse_args(argv)
+
+    if args.self_test:
+        return self_test()
+
+    if args.gate:
+        gates = [gate.upper() for gate in args.gate]
+    elif args.scope:
+        gates = list(MILESTONE_SCOPE[args.scope])
+    else:
+        gates = list(GATE_NAMES)
+
+    results = execute(gates)
+    report = summarise(results)
+    if not args.no_write:
+        ARTIFACTS.mkdir(parents=True, exist_ok=True)
+        REPORT_PATH.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+    print_board(results)
+    counts = report["summary"]
+    print()
+    print(
+        f"{counts[PASS]} PASS / {counts[FAIL]} FAIL / {counts[UNVERIFIED]} UNVERIFIED"
+        f"  (report: {REPORT_PATH.relative_to(REPO_ROOT)})"
+    )
+    return 1 if counts[FAIL] else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
