@@ -3,6 +3,7 @@ import CockpitDesign
 import Foundation
 import SwiftUI
 import UIKit
+@testable import JetBatu
 
 @MainActor
 enum SnapshotRenderer {
