@@ -373,7 +373,7 @@ def contents_watch() -> dict[str, object]:
             {
                 "filename": "icon-1024.png",
                 "idiom": "universal",
-                "platform": "watchOS",
+                "platform": "watchos",
                 "size": "1024x1024",
             }
         ],
@@ -495,7 +495,7 @@ def self_test() -> int:
     check(all(entry["idiom"] for entry in index["images"]), "every iOS entry needs an idiom")
     check(contents_macos()["images"][0]["idiom"] == "mac", "macOS entries use the mac idiom")
     watch_index = contents_watch()
-    check(watch_index["images"][0]["platform"] == "watchOS", "watch entries declare the watchOS platform")
+    check(watch_index["images"][0]["platform"] == "watchos", "watch entries declare the watchos platform")
     check(
         watch_index["images"][0]["filename"] == "icon-1024.png",
         "watch entries point at the 1024 marketing icon",

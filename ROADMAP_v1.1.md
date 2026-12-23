@@ -16,15 +16,17 @@ Deferred because it changes the sync model, not just the UI.
   "only you can ever read this" guarantee must be restated precisely.
 - New gate work: a shared-store parity test and a two-account simulator matrix.
 
-## 2. Shortcuts / App Intents
+## 2. Shortcuts / Siri Actions (partially landed)
 
-Deferred to keep the v1.0 intent surface at zero while `SWIFT_TREAT_WARNINGS_AS_ERRORS` and strict concurrency settle.
+**Shipped in v1.0 (M4):** interactive widget buttons — `PauseFocusIntent` and `ResumeFocusIntent` behind
+`@available(iOS 17.0, macOS 14.0, *)`, with `widgetURL` deep links on every OS version as the fallback.
 
-- "Start a Focus Flight" action with `AppIntent` + `AppShortcutsProvider`.
-- Interactive widget buttons using `AppIntent` on iOS 17+/macOS 14+/watchOS 10+, with `widgetURL` fallback retained
-  for the 16/13/9 floor.
+**Still deferred:**
+
+- A "Start a Focus Flight" action with `AppIntent` + `AppShortcutsProvider`.
 - Siri phrases, parameterised origin/destination entities, and an intent-driven timer start that respects an
   in-progress flight.
+- Intents on watchOS 10+ surfaces.
 
 ## 3. Apple-native diagnostic collection (`MetricKit`)
 

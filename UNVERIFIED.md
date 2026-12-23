@@ -6,6 +6,30 @@ signing). Nothing here may be reported as verified, green, or done.
 Environment of record: Linux 6.18 / Debian 13 x86_64, Swift 6.0.3, Python 3.12. No Apple SDK, no `xcodebuild`,
 no simulator, no signing identity.
 
+## M4 status — five targets compile, nothing has been launched
+
+M4 is GREEN against the GitHub Actions macOS runner (run 51336090829, Xcode 26.6): 195 tests
+(`AviationCore` 93, `CloudPersistence` 47, `CockpitDesign` 32, `AudioHaptics` 15, `SharedFlightState` 8) with zero
+failures, and five unsigned `BUILD SUCCEEDED` results — iOS, macOS, `JetBatuWidgets`, `JetBatuWatch`,
+`JetBatuWatchWidgets` — with no compiler warnings. One asset-catalog warning about the watch app icon was found and
+fixed by switching the set to the lowercase `watchos` platform form.
+
+What that proof does **not** cover:
+
+| Item | Why it is still unverified |
+| --- | --- |
+| macOS `NavigationSplitView` shell, Cmd+1…4, Cmd+N, Space pause/resume | Compiled only. No window has opened, no shortcut has fired. |
+| `MenuBarExtra` live countdown and its pause/resume/land items | The menu bar item has never appeared; the title is driven by a one-second `Timer` that has never ticked on screen. |
+| Home/Lock Screen widgets and their timelines | Never rendered, never reloaded, `widgetURL` never followed. |
+| Live Activity and Dynamic Island | `Activity.request` has never run. Activities require a signed build and a real device; the simulator path is untested too. |
+| Interactive `AppIntent` widget buttons | Compiled behind `@available(iOS 17.0, macOS 14.0, *)`; the payloads they write to the app group have never been exercised. |
+| watchOS app, Always-On layout, Digital Crown, haptics, `WatchConnectivity` | Never installed or run. `isLuminanceReduced` has never been observed, and no payload has crossed devices. |
+| `AccessoryCircular` / `Rectangular` / `Inline` / `Corner` complications | Compiled only; no watch face has hosted them. |
+| Extension embedding | The watch app and both extensions are built **standalone**. They are not embedded in the phone app bundle, so installing the app would not deliver them. This needs signing. |
+| App Group state sharing across processes | The store's probe-and-fallback logic is unit-tested in one process. Real cross-process sharing needs the `group.com.jetbatu.shared` entitlement on a signed install. |
+| Live Activities on iOS 16.1 | Deliberately not started there: the non-deprecated `ActivityContent` API is iOS 16.2+. The 16.1 guard exists and is audited, but 16.1 devices will show no Live Activity. |
+| iPad Split View, macOS window behaviour | The universal scheme compiles for iPhone and iPad; neither has been launched. |
+
 ## M3 status — built and tested on CI, none of it run
 
 M3 is GREEN against the GitHub Actions macOS runner (run 51327790455, Xcode 26.6): `AviationCore` 93,
@@ -56,7 +80,7 @@ What that proof does **not** cover:
 | iPad Split View layout | The iPad target compiles, but no iPad simulator run exists. |
 | Widget, watch and watch-widget targets | Their sources arrive at M4; the targets are generated but not embedded or built. |
 
-## Apple-only gates — never executed## Apple-only gates — never executed
+## Apple-only gates — never executed
 
 | Gate | Scope | Why |
 | --- | --- | --- |

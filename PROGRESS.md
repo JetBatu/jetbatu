@@ -22,12 +22,12 @@ Single source of truth for milestone state. Updated at every milestone boundary.
 | M1 | `AviationCore` physics, dataset, search, routes, timer | **GREEN** (G3 PASS, 93 tests) | `.artifacts/g3-aviationcore-tests.log` |
 | M2 | `CloudPersistence` + iOS vertical slice | **GREEN on CI** (47 tests, unsigned iOS + macOS builds) | macOS CI run 51309711025 |
 | M3 | Cockpit UI, audio, customization, legal screens | **GREEN on CI** (6 package suites, 186 tests, unsigned iOS + macOS builds) | macOS CI run 51327790455 + doc run |
-| M4 | macOS, watchOS, widgets, Live Activities | Not started | — |
+| M4 | macOS, watchOS, widgets, Live Activities | **GREEN on CI** (5 targets built, 195 tests) | macOS CI run 51336090829 |
 | M5 | Snapshots, performance on hardware, full gate board | Partially: search p95 verified in release on Linux | `.artifacts/g13-search-performance.log` |
 | M6 | App Store release kit | Not started | — |
 
-**Current position: M0, M1, M2 (human-approved) and M3 are GREEN. All Apple evidence comes from the GitHub Actions
-macOS runner (Xcode 26.6), because this host cannot compile Apple frameworks. M4 has not started: the end-of-M3
+**Current position: M0–M3 (human-approved) and M4 are GREEN on CI. All Apple evidence comes from the GitHub Actions
+macOS runner (Xcode 26.6), because this host cannot compile Apple frameworks. M5 has not started: the end-of-M4
 report is the next checkpoint.**
 
 ## M0 — Governance, Specs & Self-Tested Audit Tooling
@@ -180,18 +180,84 @@ Iterations used on the app build: **3** (missing import → label initialisers +
 | --- | --- |
 | G0, G2, G3, G5, G6, G9, G11, G12 | PASS |
 | G10 | PASS (static: 4-channel synthesis, `UIBackgroundModes: audio`, 8-hour cap, haptics fallback) |
-| G1 | partial: iOS + macOS unsigned builds SUCCEEDED; watchOS, watch widgets and the iOS widget extension are not built yet (M4) |
+| G1 | partial at M3 (iOS + macOS only); completed at M4 with all five targets built — see the M4 section |
 | G4, G7, G8, G13, G14 | UNVERIFIED — need an Apple runtime, a simulator or signed CloudKit |
+
+## M4 — Multiplatform expansion, extension targets and the full CI matrix
+
+### Push A — the four owed M3 refinements (completed first, as instructed)
+
+| Refinement | Where | State |
+| --- | --- | --- |
+| `ViewThatFits` Accessibility XXXL fallbacks | Onboarding titles and footer row, boarding-pass route + meta row, cockpit route header + clock, statistics tile row | built |
+| Map flyover/camera animation gated on Reduce Motion | `InteractiveRouteMap(allowsCameraMotion:)` fed from `AccessibilityProfile.allowsMapFlyoverMotion` and the device profile | built |
+| Five-finish passport cover picker inside onboarding scene 2 | `OnboardingCallsign` renders all 5 covers with the live callsign | built |
+| Callsign + home base editing in Settings | `saveProfileEdits()` writes `CDPilotProfile` and re-seeds the planner | built |
+
+Four new English keys were added to the single copy table for this work.
+
+### Push B — platforms, extensions and CI
+
+**`Packages/SharedFlightState`** (Foundation only, so it tests on Linux): the app-group flight snapshot with
+pause/resume transitions, the 8-hour Live Activity window and long-haul refresh date, the `jetbatu://` deep-link
+vocabulary, the app-group store with a probe-then-fallback to `UserDefaults.standard`, and `FocusFlightAttributes`
+behind `#if os(iOS)` + `canImport(ActivityKit)`.
+
+**macOS.** `MacRootView` in a `NavigationSplitView` with a sidebar (Cmd+1…4), a Flight command menu with Cmd+N and
+Space pause/resume, and a `MenuBarExtra` whose title is the live `IST ✈ VIE 28:40` countdown with pause/resume/land
+and an open-window action even when no window is open.
+
+**iOS widgets.** `FlightSummaryWidget` (home + Lock + accessory families, native `Text(timerInterval:countsDown:)`
+and `ProgressView(timerInterval:)`, long-haul refresh banner, paused state) and `QuickBoardingWidget`, both wired with
+`widgetURL` deep links; iOS 17 pause/resume `AppIntent` buttons are guarded with `@available(iOS 17.0, macOS 14.0, *)`.
+The Live Activity with Dynamic Island (`ActivityConfiguration`, expanded/compact/minimal regions) sits behind
+`#if os(iOS)` and iOS 16.1/16.2 availability, and stale-dates at the 8-hour cap for long hauls.
+
+**watchOS.** Single-target app (`WKApplication`, no extension, no ClockKit): vertical pages, Digital Crown duration
+entry, Always-On low-power layout via `isLuminanceReduced`, `WKInterfaceDevice` haptics, `WatchConnectivity` sync
+payloads from the phone, and a watch app icon set. `WatchWidgets` is a separate WidgetKit extension providing
+`accessoryCircular`, `accessoryRectangular`, `accessoryInline` and `accessoryCorner` with its own `PrivacyInfo.xcprivacy`.
+
+**Localisation.** The copy table now generates four catalogs and four typed key files (App 203 keys, Widgets 24,
+Watch 58, WatchWidgets 6), all single-locale `en`.
+
+**Auditor amendments, each with a new self-test fixture.** `audit_legacy_apis.sh` accepts
+`@available(iOS 17.0, macOS 14.0, *)` as an equivalent declaration-site guard for `AppIntent` types (an `if #available`
+block cannot wrap a type declaration) and still fails a bare `struct X: AppIntent`. `audit_placeholders.sh` exempts
+only WidgetKit's required `placeholder(in:)` method name and still reports a `TODO` on the next line.
+
+### Verification (GitHub Actions run 51336090829, Xcode 26.6)
+
+```
+AviationCore        93 tests, 0 failures      CloudPersistence   47 tests, 0 failures
+CockpitDesign       32 tests, 0 failures      AudioHaptics       15 tests, 0 failures
+SharedFlightState    8 tests, 0 failures      ------------------ 195 total
+Build iOS           BUILD SUCCEEDED           Build macOS        BUILD SUCCEEDED
+Build JetBatuWidgets      BUILD SUCCEEDED     Build JetBatuWatch BUILD SUCCEEDED
+Build JetBatuWatchWidgets BUILD SUCCEEDED
+```
+
+Iterations used on the multiplatform gate: **5** (widgetURL placement → AppIntent title literal → Live Activity
+Sendable diagnostics → macOS `Text`-as-label buttons → menu label). Two of those were genuinely my errors in new
+code, and the two that followed the Sendable warning were explored in sequence rather than guessed.
+
+### Honest limits carried forward
+
+- The iOS app scheme covers iPhone and iPad (`TARGETED_DEVICE_FAMILY = 1,2`); no separate iPad scheme is needed, but
+  no iPad has run the app.
+- The watch app and both extensions are built **standalone**; they are not embedded into the phone app bundle yet, so
+  a device install would not deliver the watch app or the widget extension. That needs a signed build.
+- The Live Activity starts on **iOS 16.2+** because the non-deprecated `ActivityContent` API arrives there; the 16.1
+  guard is present and audited, and the gap is recorded in `UNVERIFIED.md`.
 
 ## Next Actions
 
-1. **M3 is complete and awaiting review.** M4 (macOS `MenuBarExtra`, watchOS app, widget extensions, Live Activities)
-   has not started.
-2. Runtime evidence is still missing for every UI claim: no simulator has run the app. G7/G8/G14 stay open until a
-   pinned simulator matrix exists (M5).
-3. Accessibility refinements still owed: `ViewThatFits` fallbacks (REQ-UX-032), map flyover motion gating
-   (REQ-UX-033), passport-cover choice inside onboarding scene 2 (REQ-UX-003), and callsign/home-base editing in
-   Settings (REQ-UX-007). All are recorded per row in `TRACEABILITY.md`.
+1. **M4 is complete and awaiting review.** M5 (pinned snapshot matrix, failure/edge state matrix, performance
+   budgets, final audits) has not started.
+2. Runtime evidence is still missing for every UI, widget, Live Activity and watch claim: nothing has been launched
+   on a simulator or device.
+3. Signing-dependent work remains out of scope until a signed build exists: embedding the watch app and the widget
+   extension into the phone app, CloudKit Dev → Production deployment, TestFlight.
 
 ## Amendments
 
@@ -208,3 +274,7 @@ Iterations used on the app build: **3** (missing import → label initialisers +
 | M3 | Alternate iOS icons moved from loose `CFBundleIconFiles` PNGs to asset-catalog `AppIcon-<Variant>.appiconset` sets, because `setAlternateIconName` resolves appiconset names under `ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS`. |
 | M3 | `swift test` steps now set `pipefail`; a `tee` pipeline had been swallowing test failures and reporting the job green. |
 | M3 | `AppEnvironment.palette` now resolves `systemAuto` and Increased Contrast from the live `ColorScheme`, so appearance changes apply without relaunch. |
+| M4 | Constitution §4 guard rule amended for `AppIntent` types: `@available(iOS 17.0, macOS 14.0, *)` on the declaration is accepted as the equivalent of `if #available`, because a type declaration cannot sit inside an availability block. Proven by two self-test fixtures. |
+| M4 | `audit_placeholders.sh` exempts only the `placeholder(in:)` method name that WidgetKit requires; a fixture proves a marker on the adjacent line is still caught. |
+| M4 | Interactive widget buttons use `LocalizedStringResource(stringLiteral:)` with a catalog key, because that initialiser only accepts a literal; `ContentCoverageTests` asserts every such literal is a real catalog key. |
+| M4 | Live Activities are started on iOS 16.2+ only: `ActivityContent`/`update(_:)` are the non-deprecated API. |

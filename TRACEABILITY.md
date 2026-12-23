@@ -16,25 +16,25 @@ Total requirements: **123**.
 | --- | --- | --- | --- | --- |
 | REQ-UX-001 | 01-ux.md | `App/RootView.swift` | `unsigned iOS + macOS build (run 51327790455)` | built — 5 tagged scenes with a persistent Skip; no runtime run |
 | REQ-UX-002 | 01-ux.md | `App/OnboardingGlobe.swift`, `Packages/CockpitDesign/Sources/CockpitDesign/SplitFlapText.swift` | `unsigned iOS + macOS build (run 51327790455)` | built — rotation never observed at runtime |
-| REQ-UX-003 | 01-ux.md | `App/RootView.swift` | `unsigned iOS + macOS build (run 51327790455)` | partial: callsign captured; cover finishes selectable in Customization only |
+| REQ-UX-003 | 01-ux.md | `App/RootView.swift` | `unsigned iOS + macOS build (run 51336090829)` | built — callsign plus all five covers in onboarding scene 2 |
 | REQ-UX-004 | 01-ux.md | `App/AppEnvironment.swift`, `App/RootView.swift` | `unsigned iOS + macOS build (run 51327790455)` | built — 6 region-grouped hub lists |
 | REQ-UX-005 | 01-ux.md | `App/RootView.swift` | `unsigned iOS + macOS build (run 51327790455)` | built — 6 themes plus up to 5 starter tags persisted via `replaceStudySubjects` |
 | REQ-UX-006 | 01-ux.md | `App/ArrivalAlerts.swift`, `App/RootView.swift` | `unsigned iOS + macOS build (run 51327790455)` | built — permission only on an explicit tap; pass tears to board |
-| REQ-UX-007 | 01-ux.md | `App/AppEnvironment.swift` | `unsigned iOS + macOS build (run 51327790455)` | partial: Skip persists `Pilot`/`LHR`/`systemAuto`; callsign and home base are not editable in Settings yet |
+| REQ-UX-007 | 01-ux.md | `App/AppEnvironment.swift`, `App/ScreensLibrary.swift` | `unsigned iOS + macOS build (run 51336090829)` | built — Skip defaults persist and Settings edits callsign and home base |
 | REQ-UX-010 | 01-ux.md | `App/RootView.swift` | `unsigned iOS + macOS build (run 51327790455)` | built — stage router enforces the loop order and keeps an active session |
 | REQ-UX-011 | 01-ux.md | `App/ScreensPlanner.swift`, `Packages/CockpitDesign/Sources/CockpitDesign/BoardingPassView.swift` | `unsigned iOS + macOS build (run 51327790455)` | built — `board()` refuses a second session while one is active |
-| REQ-UX-012 | 01-ux.md | `App/ScreensCockpit.swift` | `unsigned iOS + macOS build (run 51327790455)` | partial: explicit Land implemented; zero-countdown staging not wired |
+| REQ-UX-012 | 01-ux.md | `App/ScreensCockpit.swift` | `unsigned iOS build (run 51336090829)` | partial: explicit Land plus menu-bar/space pause-resume; zero-countdown auto-staging still not wired |
 | REQ-UX-013 | 01-ux.md | `App/AppEnvironment.swift` | `unsigned iOS + macOS build (run 51327790455)` | built — a failed stamp save keeps `landedSession` and offers retry |
 | REQ-UX-014 | 01-ux.md | `Packages/CloudPersistence/Sources/CloudPersistence/FlightLog.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/StoreTests.swift` | verified: newest-first query |
 | REQ-UX-020 | 01-ux.md | `Packages/CockpitDesign/Sources/CockpitDesign/Theme.swift` | `Packages/CockpitDesign/Tests/CockpitDesignTests/CockpitDesignTests.swift` | verified: all 6 cases asserted |
 | REQ-UX-021 | 01-ux.md | `App/AppEnvironment.swift` | `unsigned iOS + macOS build (run 51327790455)` | built — palette resolves `systemAuto` from the live `ColorScheme` |
 | REQ-UX-022 | 01-ux.md | `Packages/CockpitDesign/Sources/CockpitDesign/Customization.swift` | `Packages/CockpitDesign/Tests/CockpitDesignTests/CockpitDesignTests.swift` | verified: 5 covers, 4 inks, 4 silhouettes asserted |
-| REQ-UX-023 | 01-ux.md | `App/AppEnvironment.swift`, `App/Assets.xcassets` | `Scripts/audit_gates.py --gate G9`, `ContentCoverageTests` | partial: 4 variants and iOS `setAlternateIconName`; macOS Dock iconning absent |
-| REQ-UX-024 | 01-ux.md | `App/AppEnvironment.swift` | `unsigned iOS + macOS build (run 51327790455)` | partial: choices persist; watchOS sync is M4 |
-| REQ-UX-030 | 01-ux.md | `App/RootView.swift`, `App/ScreensLibrary.swift` | `unsigned iOS + macOS build (run 51327790455)` | partial: static 44 pt frames; hit targets never measured |
+| REQ-UX-023 | 01-ux.md | `App/AppEnvironment.swift`, `App/Assets.xcassets` | `Scripts/audit_gates.py --gate G9` | partial: 4 iOS variants via `setAlternateIconName`; macOS Dock iconning absent |
+| REQ-UX-024 | 01-ux.md | `App/AppEnvironment.swift`, `App/PhoneWatchSync.swift` | `Build iOS + watchOS (run 51336090829)` | partial: choices persist and the flight snapshot syncs; theme/profile mirroring is not sent yet |
+| REQ-UX-030 | 01-ux.md | `App/RootView.swift`, `App/ScreensLibrary.swift`, `App/MacRootView.swift` | `unsigned iOS + macOS build (run 51336090829)` | partial: static 44 pt frames only; hit targets never measured |
 | REQ-UX-031 | 01-ux.md | `Packages/CockpitDesign/Sources/CockpitDesign/BoardingPassView.swift` | `unsigned iOS + macOS build (run 51327790455)` | partial: labels and boarding action present; no VoiceOver run |
-| REQ-UX-032 | 01-ux.md | `App/ScreensCockpit.swift` | `unsigned iOS + macOS build (run 51327790455)` | partial: `minimumScaleFactor`/`lineLimit` used; `ViewThatFits` fallbacks still owed |
-| REQ-UX-033 | 01-ux.md | `App/OnboardingGlobe.swift` | `unsigned iOS + macOS build (run 51327790455)` | partial: globe and split-flap gated by Reduce Motion; map flyover gating pending |
+| REQ-UX-032 | 01-ux.md | `App/RootView.swift`, `App/ScreensCockpit.swift`, `App/ScreensLibrary.swift`, `Packages/CockpitDesign/Sources/CockpitDesign/BoardingPassView.swift` | `unsigned iOS + macOS build (run 51336090829)` | built — `ViewThatFits` fallbacks in all four areas; measured layout still pending G8 |
+| REQ-UX-033 | 01-ux.md | `Packages/CockpitDesign/Sources/CockpitDesign/MapSurface.swift` | `unsigned iOS + macOS build (run 51336090829)` | built — globe, split-flap and map camera motion all gated by Reduce Motion |
 | REQ-UX-034 | 01-ux.md | `App/ScreensLibrary.swift` | `unsigned iOS + macOS build (run 51327790455)` | built — every panel uses the opaque palette surface |
 | REQ-UX-035 | 01-ux.md | `Packages/CockpitDesign/Sources/CockpitDesign/Theme.swift`, `App/ScreensLibrary.swift` | `CockpitDesignTests` contrast suite | partial: non-colour cues and contrast maths present; Bold Text not wired |
 | REQ-UX-036 | 01-ux.md | `App` | `Scripts/audit_gates.py --gate G8` | planned — M5: pinned-simulator layout matrix at XS and XXXL |
@@ -94,30 +94,30 @@ Total requirements: **123**.
 | REQ-DATA-030 | 03-persistence.md | `App/AppEnvironment.swift` | `unsigned iOS + macOS build (run 51327790455)` | built — the slice uses `FlightLog` only, no in-memory fake in the shipping path |
 | REQ-DATA-031 | 03-persistence.md | `Packages/CloudPersistence/Sources/CloudPersistence/FlightLog.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/StoreTests.swift` | verified: retry path unit-tested |
 | REQ-DATA-032 | 03-persistence.md | `Packages/CloudPersistence/Sources/CloudPersistence/FlightLog.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/StoreTests.swift` | verified (macOS CI, 47 tests) (openSession restore) |
-| REQ-PLAT-001 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
-| REQ-PLAT-002 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
-| REQ-PLAT-003 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
-| REQ-PLAT-010 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
-| REQ-PLAT-011 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
-| REQ-PLAT-012 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
-| REQ-PLAT-013 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
-| REQ-PLAT-020 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
-| REQ-PLAT-021 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
-| REQ-PLAT-022 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
-| REQ-PLAT-030 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
-| REQ-PLAT-031 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
-| REQ-PLAT-032 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
-| REQ-PLAT-040 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
-| REQ-PLAT-041 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
-| REQ-PLAT-042 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
-| REQ-PLAT-043 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
-| REQ-PLAT-044 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
-| REQ-PLAT-050 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
-| REQ-PLAT-051 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
-| REQ-PLAT-052 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
-| REQ-PLAT-053 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
+| REQ-PLAT-001 | 04-platforms.md | `Packages/AviationCore` | `Build iOS/macOS/watchOS/widgets/watch widgets (run 51336090829)` | built — consumed by all five targets |
+| REQ-PLAT-002 | 04-platforms.md | `Packages/SharedFlightState/Sources/SharedFlightState/ActiveFlightAppGroupStore.swift` | `Packages/SharedFlightState/Tests/SharedFlightStateTests` | verified: probe-and-fallback store unit-tested; macOS team-prefix group needs signing |
+| REQ-PLAT-003 | 04-platforms.md | `App/PhoneWatchSync.swift`, `Watch/WatchSyncManager.swift` | `Build iOS + macOS + watchOS (run 51336090829)` | partial: snapshot, counts and home base mirrored; profile/theme mirroring not sent yet |
+| REQ-PLAT-010 | 04-platforms.md | `App`, `Widgets`, `Watch` | `Scripts/audit_legacy_apis.sh --self-test` | built — deployment targets pinned to 16.0/13.0/9.0, newer APIs guarded |
+| REQ-PLAT-011 | 04-platforms.md | `App/Info.plist` | `Scripts/audit_gates.py --gate G10` | verified statically: `UIBackgroundModes` contains audio |
+| REQ-PLAT-012 | 04-platforms.md | `App/RootView.swift` | `Build iPad family (run 51336090829)` | partial: universal layout compiles for iPad; Split View never exercised |
+| REQ-PLAT-013 | 04-platforms.md | `App/ScreensCockpit.swift` | `Build iOS (run 51336090829)` | built — explainer, 15/20/30 s grace and OLED keep-awake shipped; runtime diversion not observed |
+| REQ-PLAT-020 | 04-platforms.md | `App/MacRootView.swift` | `Build macOS (run 51336090829)` | built — `NavigationSplitView` shell with sidebar |
+| REQ-PLAT-021 | 04-platforms.md | `App`, `Packages/AudioHaptics` | `Scripts/audit_legacy_apis.sh` | verified statically by the guard audit |
+| REQ-PLAT-022 | 04-platforms.md | `App/MacMenuBar.swift` | `Build macOS (run 51336090829)` | built — MenuBarExtra start/pause/resume/land plus a live countdown; never clicked |
+| REQ-PLAT-030 | 04-platforms.md | `Watch/JetBatuWatchApp.swift`, `Watch/Info.plist` | `Build JetBatuWatch (run 51336090829)` | built — single target, `WKApplication`, no WatchKit extension |
+| REQ-PLAT-031 | 04-platforms.md | `WatchWidgets/JetBatuWatchWidgetsBundle.swift` | `Build JetBatuWatchWidgets (run 51336090829)` | built — separate WidgetKit extension |
+| REQ-PLAT-032 | 04-platforms.md | `Watch/WatchFlightModel.swift` | `Build JetBatuWatch (run 51336090829)` | partial: watch starts/pauses/lands against the shared store and reports counts; phone-side reconciliation is one-way |
+| REQ-PLAT-040 | 04-platforms.md | `Widgets/` | `Build JetBatuWidgets (run 51336090829)` | built — Live Activity plus Home/Lock widgets |
+| REQ-PLAT-041 | 04-platforms.md | `Widgets/FlightLiveActivityWidget.swift`, `App/FlightActivityController.swift` | `Scripts/audit_legacy_apis.sh` | verified: guarded by `#if os(iOS)` and nested 16.1/16.2 availability, enforced by the audit |
+| REQ-PLAT-042 | 04-platforms.md | `Widgets/FlightIntents.swift`, `Widgets/FlightSummaryWidget.swift` | `Scripts/audit_legacy_apis.sh --self-test`, `ContentCoverageTests` | built — iOS 17 intents behind `@available`, `widgetURL` on every widget |
+| REQ-PLAT-043 | 04-platforms.md | `Widgets/FlightWidgetProvider.swift` | `Build JetBatuWidgets (run 51336090829)` | built — native timer/progress text, no widget-side ticking |
+| REQ-PLAT-044 | 04-platforms.md | `Packages/SharedFlightState/Sources/SharedFlightState/ActiveFlightSnapshot.swift` | `SharedFlightStateTests` (8-hour cap suite) | verified: cap and refresh date unit-tested; banner rendering unobserved |
+| REQ-PLAT-050 | 04-platforms.md | `Packages/AudioHaptics/Sources/AudioHaptics/ProceduralSynth.swift` | `Packages/AudioHaptics/Tests/AudioHapticsTests` | verified: four channels asserted by name and level |
+| REQ-PLAT-051 | 04-platforms.md | `Packages/AudioHaptics/Sources/AudioHaptics/AudioMixer.swift` | `Scripts/audit_gates.py --gate G10` | verified statically: `AVAudioEngine` + `AVAudioSourceNode`, no bundled assets |
+| REQ-PLAT-052 | 04-platforms.md | `Packages/AudioHaptics/Sources/AudioHaptics/AudioMixer.swift` | `Packages/AudioHaptics/Tests` | verified statically: `.playback`/`.mixWithOthers` under `#if os(iOS)`; macOS build excludes `AVAudioSession` |
+| REQ-PLAT-053 | 04-platforms.md | `Packages/AudioHaptics/Sources/AudioHaptics/AudioMixer.swift` | `Packages/AudioHaptics/Tests` | verified statically: no-op fallback path; haptics never fired |
 | REQ-PLAT-060 | 04-platforms.md | `Scripts/generate_app_icons.py` | `Scripts/generate_app_icons.py --self-test` | verified |
-| REQ-PLAT-061 | 04-platforms.md | `App/Assets.xcassets` | `Scripts/audit_gates.py --gate G9`, `generate_app_icons.py --self-test` | verified: 13-file iOS matrix, 10-file macOS matrix, 3 alternate sets |
+| REQ-PLAT-061 | 04-platforms.md | `App/Assets.xcassets`, `Watch/Assets.xcassets` | `Scripts/audit_gates.py --gate G9`, `generate_app_icons.py --self-test` | verified: iOS 13-file, macOS 10-file and watchOS single-size icon sets plus 3 alternate sets |
 | REQ-PLAT-062 | 04-platforms.md | `Scripts/generate_app_icons.py` | `Scripts/generate_app_icons.py --self-test` | verified |
 | REQ-LEGAL-001 | 05-legal.md | `App/ScreensLibrary.swift`, `Docs/legal/privacy.html` | `Scripts/audit_gates.py --gate G12`, `ContentCoverageTests` | built — in-app screen renders the shipped page; counsel review still required |
 | REQ-LEGAL-002 | 05-legal.md | `App/ScreensLibrary.swift`, `Docs/legal/terms.html` | `Scripts/audit_gates.py --gate G12`, `ContentCoverageTests` | built — screen plus inline aviation-safety disclaimer |
