@@ -52,6 +52,8 @@ targets:
           - "Resources/AltIcons"
           - "Info-macOS.plist"
           - "Info.plist"
+      - path: Docs/legal
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.jetbatu.app
@@ -76,6 +78,8 @@ targets:
     dependencies:
       - package: AviationCore
       - package: CloudPersistence
+      - package: CockpitDesign
+      - package: AudioHaptics
 
   JetBatuMac:
     type: application
@@ -85,6 +89,8 @@ targets:
         excludes:
           - "Resources/AltIcons"
           - "Info.plist"
+      - path: Docs/legal
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.jetbatu.app
@@ -106,6 +112,8 @@ targets:
     dependencies:
       - package: AviationCore
       - package: CloudPersistence
+      - package: CockpitDesign
+      - package: AudioHaptics
 
   JetBatuWidgets:
     type: app-extension

@@ -82,6 +82,7 @@ COPY: dict[str, str] = {
     "cockpit.longHaul.banner": "Long-Haul Active — Open JetBatu to refresh cockpit",
     "cockpit.noActiveFlight": "No active flight",
     "cockpit.openPlanner": "Open planner",
+    "cockpit.diversions": "%d diversions logged",
     "landing.title": "Touchdown",
     "landing.summary": "Planned %d min · flew %d min",
     "landing.collectStamp": "Collect stamp",

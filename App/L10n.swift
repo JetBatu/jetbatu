@@ -24,6 +24,7 @@ enum L10n {
     static let boardingPassBoard = "boardingPass.board"
     static let boardingPassHeader = "boardingPass.header"
     static let boardingPassTearHint = "boardingPass.tearHint"
+    static let cockpitDiversions = "cockpit.diversions"
     static let cockpitGracePeriod = "cockpit.gracePeriod"
     static let cockpitGraceSeconds = "cockpit.graceSeconds"
     static let cockpitKeepAwake = "cockpit.keepAwake"
@@ -181,6 +182,7 @@ enum L10n {
         "boardingPass.board",
         "boardingPass.header",
         "boardingPass.tearHint",
+        "cockpit.diversions",
         "cockpit.gracePeriod",
         "cockpit.graceSeconds",
         "cockpit.keepAwake",

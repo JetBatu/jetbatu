@@ -96,7 +96,7 @@ final class ThemeTests: XCTestCase {
 
     func testAppIconVariantsMapToTheGeneratedFiles() {
         XCTAssertNil(AppIconVariant.terminalPaper.alternateName)
-        XCTAssertEqual(AppIconVariant.oledCockpit.alternateName, "OLEDCockpit")
+        XCTAssertEqual(AppIconVariant.oledCockpit.alternateName, "AppIcon-OLEDCockpit")
         XCTAssertEqual(AppIconVariant.radarEmerald.assetFileName, "AppIcon-RadarEmerald-1024.png")
         XCTAssertEqual(AppIconVariant.concordeSlate.bundleName, "ConcordeSlate")
         for variant in AppIconVariant.allCases {

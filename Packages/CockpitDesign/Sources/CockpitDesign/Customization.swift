@@ -117,7 +117,7 @@ public enum AppIconVariant: String, Codable, Sendable, CaseIterable, Identifiabl
     }
 
     public var alternateName: String? {
-        self == .terminalPaper ? nil : bundleName
+        self == .terminalPaper ? nil : "AppIcon-\(bundleName)"
     }
 
     public var assetFileName: String {

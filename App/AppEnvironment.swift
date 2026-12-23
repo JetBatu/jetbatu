@@ -1,6 +1,9 @@
+import AudioHaptics
 import AviationCore
 import CloudPersistence
+import CockpitDesign
 import Foundation
+import SwiftUI
 
 @MainActor
 final class AppEnvironment: ObservableObject {
@@ -13,6 +16,10 @@ final class AppEnvironment: ObservableObject {
         case landing
         case stamp
         case logbook
+        case statistics
+        case customization
+        case settings
+        case legal(LegalDocument)
         case failure(String)
     }
 
@@ -22,6 +29,9 @@ final class AppEnvironment: ObservableObject {
     @Published private(set) var stamps: [PassportStampDTO] = []
     @Published private(set) var storeStatus = ""
     @Published private(set) var countSummary = ""
+    @Published private(set) var customization = CustomizationSelection.default
+    @Published private(set) var deviceProfile = DevicePerformanceProfile.current()
+    @Published private(set) var accessibilityProfile = AccessibilityProfile.standard
 
     @Published var callsignDraft = "Pilot"
     @Published var homeBaseDraft = "LHR"
@@ -33,15 +43,31 @@ final class AppEnvironment: ObservableObject {
     @Published private(set) var landedSession: FlightSessionDTO?
     @Published private(set) var lastStampedRoute = ""
     @Published private(set) var message: String?
+    @Published var onboardingStep = 0
+    @Published var strictModeEnabled = false
+    @Published var graceSeconds: TimeInterval = FocusPolicy.defaultStrictGraceSeconds
+    @Published var keepScreenAwake = false
+    @Published private(set) var exportURLs: [URL] = []
+    @Published private(set) var diagnosticsCopied = false
+    @Published var mapMode: CockpitMapMode = .fullRoute
+
+    let chime = HapticsEngine()
+    let audio = AudioMixer()
 
     private var log: FlightLog?
     private var store: AirportStore?
 
     static let featuredHomeBases = ["LHR", "JFK", "DXB", "HND", "SYD", "GRU", "JNB", "SIN"]
     static let minuteChoices = [25, 30, 45, 60, 90, 120, 180, 240, 360, 480, 600]
+    static let onboardingSceneCount = 5
+
+    var palette: ThemePalette {
+        CockpitTheme.palette(for: customization.theme)
+    }
 
     func start() async {
         guard stage == .loading else { return }
+        deviceProfile = DevicePerformanceProfile.current()
         do {
             let configuration = try PersistenceConfiguration.applicationDefault(
                 mode: CloudEntitlementProbe.resolvedMode()
@@ -54,9 +80,17 @@ final class AppEnvironment: ObservableObject {
 
             let loadedProfile = try await log.loadProfile()
             self.profile = loadedProfile
-            self.callsignDraft = loadedProfile?.callsign ?? "Pilot"
-            self.homeBaseDraft = loadedProfile?.homeBaseIATA ?? "LHR"
-            self.originIATA = loadedProfile?.homeBaseIATA ?? "LHR"
+            if let loadedProfile {
+                self.callsignDraft = loadedProfile.callsign
+                self.homeBaseDraft = loadedProfile.homeBaseIATA
+                self.originIATA = loadedProfile.homeBaseIATA
+                self.customization = CustomizationSelection.fromIndices(
+                    themeIndex: CockpitTheme.allCases.firstIndex { $0.rawValue == loadedProfile.themeName } ?? 5,
+                    coverIndex: loadedProfile.coverIndex,
+                    inkIndex: loadedProfile.stampInkIndex,
+                    aircraftIndex: loadedProfile.aircraftIndex
+                )
+            }
             await reloadCollections()
             if let open = try await log.openSession() {
                 self.activeSession = open
@@ -70,30 +104,26 @@ final class AppEnvironment: ObservableObject {
         }
     }
 
-    private static func describe(stack: PersistenceStack) -> String {
+    static func describe(stack: PersistenceStack) -> String {
         switch stack.mode {
         case .cloudKit:
-            return "iCloud sync active"
+            return L10n.string(L10n.storeICloudActive)
         case .localOnly:
-            if stack.fellBackToLocalOnly {
-                return "Local only — iCloud unavailable, nothing was lost"
-            }
-            return "Local only — stored on this device"
+            return L10n.string(stack.fellBackToLocalOnly ? L10n.storeLocalOnlyFallback : L10n.storeLocalOnly)
         }
     }
 
-    private static func describe(_ error: Error) -> String {
+    static func describe(_ error: Error) -> String {
         if let error = error as? PersistenceStackError {
             switch error {
-            case .cloudKitUnavailable: return "iCloud is unavailable and the local store could not open"
-            case .missingStoreDescription: return "The store configuration is incomplete"
+            case .cloudKitUnavailable: return L10n.string(L10n.storeFailure)
+            case .missingStoreDescription: return L10n.string(L10n.errorOpenStore)
             }
         }
         if let error = error as? AirportStoreError {
             switch error {
-            case .missingResource: return "The airport dataset is missing from the bundle"
-            case .unreadableDataset, .emptyDataset: return "The airport dataset could not be read"
-            case .unknownAirport(let code): return "Unknown airport: \(code)"
+            case .missingResource, .unreadableDataset, .emptyDataset: return L10n.string(L10n.errorDatasetMissing)
+            case .unknownAirport(let code): return L10n.formatted(L10n.errorUnknownAirport, code)
             }
         }
         return error.localizedDescription
@@ -105,25 +135,42 @@ final class AppEnvironment: ObservableObject {
             sessions = try await log.sessions()
             stamps = try await log.stamps()
             let counts = try await log.entityCounts()
-            countSummary = "\(counts.flightSession) flights · \(counts.passportStamp) stamps"
+            countSummary = L10n.formatted(L10n.storeCounts, counts.flightSession, counts.passportStamp)
         } catch {
             message = Self.describe(error)
         }
+    }
+
+    func advanceOnboarding() {
+        if onboardingStep + 1 < AppEnvironment.onboardingSceneCount {
+            onboardingStep += 1
+        } else {
+            Task { await completeOnboarding() }
+        }
+    }
+
+    func skipOnboarding() {
+        Task { await completeOnboarding() }
     }
 
     func completeOnboarding() async {
         guard let log else { return }
         let callsign = callsignDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         let resolved = callsign.isEmpty ? "Pilot" : callsign
-        let draft = PilotProfileDTO.initial(
+        var draft = PilotProfileDTO.initial(
             callsign: resolved,
             homeBaseIATA: homeBaseDraft.isEmpty ? "LHR" : homeBaseDraft
         )
+        draft.themeName = customization.theme.rawValue
+        draft.coverIndex = customization.coverIndex
+        draft.stampInkIndex = customization.inkIndex
+        draft.aircraftIndex = customization.aircraftIndex
         do {
             profile = try await log.saveProfile(draft)
             originIATA = profile?.homeBaseIATA ?? "LHR"
             stage = .planner
             refreshSuggestions()
+            audio.start()
         } catch {
             message = Self.describe(error)
         }
@@ -167,12 +214,27 @@ final class AppEnvironment: ObservableObject {
         refreshSuggestions()
     }
 
+    @Published private(set) var landingDestination: Airport?
+    @Published private(set) var diversions = 0
+
+    func beginStamping() {
+        guard landedSession != nil else {
+            stage = .logbook
+            return
+        }
+        stage = .stamp
+    }
+
+    func registerDiversion() {
+        diversions += 1
+        chime.play(.focusMilestone)
+        message = L10n.formatted(L10n.cockpitDiversions, diversions)
+    }
+
     func chooseDestination(_ airport: Airport) {
         landingDestination = airport
         stage = .boardingPass
     }
-
-    @Published private(set) var landingDestination: Airport?
 
     func board() async {
         guard let log, let destination = landingDestination else { return }
@@ -186,12 +248,14 @@ final class AppEnvironment: ObservableObject {
             landedAt: nil,
             targetEndDate: FlightTimerEngine.targetEndDate(startedAt: now, plannedMinutes: targetMinutes),
             speedMode: speedMode.rawValue,
-            wasStrict: false,
+            wasStrict: strictModeEnabled,
             diversionCount: 0,
             createdAt: now
         )
         do {
             activeSession = try await log.recordSession(session)
+            diversions = 0
+            chime.play(.boardingPassTorn)
             stage = .cockpit
         } catch {
             message = Self.describe(error)
@@ -208,6 +272,8 @@ final class AppEnvironment: ObservableObject {
             )
             landedSession = completed
             activeSession = nil
+            applyKeepAwake(false)
+            chime.play(.landingTouchdown)
             await reloadCollections()
             stage = .landing
         } catch {
@@ -218,23 +284,23 @@ final class AppEnvironment: ObservableObject {
     func stamp() async {
         guard let log, let session = landedSession else { return }
         let route = "\(session.originIATA)-\(session.destinationIATA)"
-        let now = Date()
         do {
             _ = try await log.saveStamp(
                 PassportStampDTO(
                     stampSeed: PassportStampDTO.seed(from: route, landedAt: session.startedAt),
-                    inkedAt: now,
+                    inkedAt: Date(),
                     originIATA: session.originIATA,
                     destinationIATA: session.destinationIATA
                 ),
                 startedAt: session.startedAt
             )
             lastStampedRoute = route
+            chime.play(.stampPressed)
             await reloadCollections()
             landedSession = nil
             stage = .logbook
         } catch {
-            message = "The stamp could not be saved, your flight is safe. \(Self.describe(error))"
+            message = "\(L10n.string(L10n.stampSavedFailure)) \(Self.describe(error))"
         }
     }
 
@@ -246,20 +312,145 @@ final class AppEnvironment: ObservableObject {
     func goToPlanner() {
         stage = .planner
         refreshSuggestions()
+        audio.setLevel(0.4, for: .cabinHum)
     }
 
-    func goToLogbook() {
-        stage = .logbook
+    func goToLogbook() { stage = .logbook }
+    func goToStatistics() { stage = .statistics }
+    func goToSettings() { stage = .settings }
+    func goToCustomization() { stage = .customization }
+    func goToLegal(_ document: LegalDocument) { stage = .legal(document) }
+
+    func dismissMessage() { message = nil }
+
+    func updateAccessibility(_ profile: AccessibilityProfile) {
+        guard accessibilityProfile != profile else { return }
+        accessibilityProfile = profile
     }
 
-    func dismissMessage() {
-        message = nil
+    func applyKeepAwake(_ enabled: Bool) {
+        keepScreenAwake = enabled
+        #if os(iOS)
+        UIApplication.shared.isIdleTimerDisabled = enabled
+        #endif
     }
 
-    func describe(session: FlightSessionDTO) -> String {
-        "\(session.originIATA) → \(session.destinationIATA)"
+    func updateSelection(_ selection: CustomizationSelection) {
+        customization = selection
+        Task { await persistCustomization() }
+    }
+
+    func persistCustomization() async {
+        guard let log, var profile else { return }
+        profile.themeName = customization.theme.rawValue
+        profile.coverIndex = customization.coverIndex
+        profile.stampInkIndex = customization.inkIndex
+        profile.aircraftIndex = customization.aircraftIndex
+        profile.updatedAt = Date()
+        do {
+            self.profile = try await log.saveProfile(profile)
+        } catch {
+            message = Self.describe(error)
+        }
+    }
+
+    func applyIcon(_ variant: AppIconVariant) {
+        guard variant != customization.iconVariant else { return }
+        customization.iconVariant = variant
+        #if os(iOS)
+        guard UIApplication.shared.supportsAlternateIcons else { return }
+        UIApplication.shared.setAlternateIconName(variant.alternateName) { _ in }
+        #endif
+    }
+
+    func exportData(asJSON: Bool) {
+        guard let log else { return }
+        Task {
+            do {
+                let directory = FileManager.default.temporaryDirectory
+                    .appendingPathComponent("JetBatuExport", isDirectory: true)
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                var urls: [URL] = []
+                if asJSON {
+                    let data = try await log.exportJSON()
+                    let url = directory.appendingPathComponent("jetbatu-export.json")
+                    try data.write(to: url)
+                    urls.append(url)
+                } else {
+                    for (name, content) in try await log.exportCSV() {
+                        let url = directory.appendingPathComponent(name)
+                        try content.write(to: url, atomically: true, encoding: .utf8)
+                        urls.append(url)
+                    }
+                }
+                exportURLs = urls
+            } catch {
+                message = Self.describe(error)
+            }
+        }
+    }
+
+    func deleteAllData() async {
+        guard let log else { return }
+        do {
+            _ = try await log.deleteAll()
+            profile = nil
+            sessions = []
+            stamps = []
+            countSummary = L10n.formatted(L10n.storeCounts, 0, 0)
+            stage = .onboarding
+            onboardingStep = 0
+        } catch {
+            message = Self.describe(error)
+        }
+    }
+
+    func copyDiagnostics() {
+        let counts = "\(sessions.count)/\(stamps.count)"
+        let text = "JetBatu \(storeStatus) · sessions \(counts) · device \(deviceProfile.tier.rawValue) · mode \(customization.theme.rawValue)"
+        #if os(iOS) || os(macOS)
+        PasteboardWriter.copy(text)
+        #endif
+        diagnosticsCopied = true
+    }
+
+    func sessionRoute(_ session: FlightSessionDTO) -> RouteOverlayModel? {
+        guard let store,
+            let origin = store.airport(withIATA: session.originIATA),
+            let destination = store.airport(withIATA: session.destinationIATA)
+        else { return nil }
+        let route = GreatCircleRoute(origin: origin.coordinate, destination: destination.coordinate)
+        let points = route.samples.map { MapPoint(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude) }
+        return RouteOverlayModel(
+            points: points,
+            originLabel: session.originIATA,
+            destinationLabel: session.destinationIATA
+        )
+    }
+
+    var worldRoutes: [RouteOverlayModel] {
+        sessions.compactMap { sessionRoute($0) }
     }
 }
+
+#if os(iOS)
+import UIKit
+
+enum PasteboardWriter {
+    static func copy(_ text: String) {
+        UIPasteboard.general.string = text
+    }
+}
+#elseif os(macOS)
+import AppKit
+
+enum PasteboardWriter {
+    static func copy(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+    }
+}
+#endif
 
 extension AirportStore {
     static let featuredCodes = ["LHR", "JFK", "DXB", "HND", "SYD", "GRU", "JNB", "SIN", "LAX", "CDG"]

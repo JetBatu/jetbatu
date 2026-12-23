@@ -340,6 +340,10 @@ def write(path: Path, payload: bytes) -> None:
     path.write_bytes(payload)
 
 
+def alternate_set_dir(name: str) -> Path:
+    return CATALOG / f"AppIcon-{name}.appiconset"
+
+
 def contents_ios() -> dict[str, object]:
     images: list[dict[str, str]] = []
     for idiom, size, scale, pixels in IOS_MATRIX:
@@ -385,6 +389,16 @@ def build(_root: Path, output_root: Path) -> dict[str, int]:
         for pixels in ALT_SIZES:
             write(alt_dir / f"AppIcon-{name}-{pixels}.png", icon(name, pixels))
             written += 1
+
+    for name in VARIANTS:
+        if name == primary_name:
+            continue
+        alternate_set = alternate_set_dir(name)
+        for _idiom, _size, _scale, pixels in IOS_MATRIX:
+            write(alternate_set / f"icon-{pixels}.png", icon(name, pixels))
+            written += 1
+        write(alternate_set / "Contents.json", json.dumps(contents_ios(), indent=2).encode() + b"\n")
+        written += 1
 
     return {"written": written}
 
@@ -456,6 +470,10 @@ def main(argv: list[str]) -> int:
     print(f"  iOS/iPadOS : {IOS_SET.relative_to(REPO_ROOT)}")
     print(f"  macOS      : {MAC_SET.relative_to(REPO_ROOT)}")
     print(f"  alternates : {ALT_DIR.relative_to(REPO_ROOT)}")
+    for name in VARIANTS:
+        if name == "TerminalPaper":
+            continue
+        print(f"  icon set   : {alternate_set_dir(name).relative_to(REPO_ROOT)}")
     return 0
 
 
