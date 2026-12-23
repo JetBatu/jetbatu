@@ -9,11 +9,11 @@ struct QuickBoardingWidget: Widget {
         StaticConfiguration(kind: "QuickBoardingWidget", provider: FlightWidgetProvider()) { entry in
             QuickBoardingView(entry: entry, minutes: quickMinutes)
                 .padding(10)
+                .widgetURL(JetBatuDeepLink.quickDepart(minutes: quickMinutes))
         }
         .configurationDisplayName(Text(key: L10n.widgetQuickBoardingTitle))
         .description(Text(key: L10n.widgetQuickBoardingDescription))
         .supportedFamilies([.systemSmall, .systemMedium])
-        .widgetURL(JetBatuDeepLink.quickDepart(minutes: quickMinutes))
     }
 }
 

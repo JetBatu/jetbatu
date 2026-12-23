@@ -10,11 +10,11 @@ struct FlightSummaryWidget: Widget {
         StaticConfiguration(kind: "FlightSummaryWidget", provider: FlightWidgetProvider()) { entry in
             FlightSummaryView(entry: entry)
                 .padding(10)
+                .widgetURL(JetBatuDeepLink.flight)
         }
         .configurationDisplayName(Text(key: L10n.widgetFlightSummaryTitle))
         .description(Text(key: L10n.widgetFlightSummaryDescription))
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline, .accessoryCircular])
-        .widgetURL(JetBatuDeepLink.flight)
     }
 }
 
@@ -34,10 +34,8 @@ struct FlightSummaryView: View {
     private func active(snapshot: ActiveFlightSnapshot) -> some View {
         switch family {
         case .accessoryInline:
-            Text("\(snapshot.routeLabel) \(snapshot.isPaused ? L10n.string(L10n.widgetPaused) : "")")
-                .accessibilityLabel(
-                    Text(L10n.formatted(L10n.watchWidgetCockpitAccessibility, snapshot.routeLabel))
-                )
+            Text(verbatim: "\(snapshot.routeLabel) \(snapshot.isPaused ? L10n.string(L10n.widgetPaused) : "")")
+                .accessibilityLabel(Text(verbatim: snapshot.routeLabel))
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 2) {
                 Text(snapshot.routeLabel)

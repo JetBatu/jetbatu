@@ -38,6 +38,7 @@
         var body: some WidgetConfiguration {
             StaticConfiguration(kind: "WatchFlightComplication", provider: WatchFlightProvider()) { entry in
                 WatchComplicationView(entry: entry)
+                    .widgetURL(JetBatuDeepLink.flight)
                     .widgetLabel {
                         Text(entry.snapshot?.routeLabel ?? L10n.string(L10n.watchIdle))
                     }
@@ -45,7 +46,6 @@
             .configurationDisplayName(Text(key: L10n.watchWidgetCockpitTitle))
             .description(Text(key: L10n.watchWidgetCockpitAccessibility))
             .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline, .accessoryCorner])
-            .widgetURL(JetBatuDeepLink.flight)
         }
     }
 
