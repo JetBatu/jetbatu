@@ -31,6 +31,12 @@ final class FailureMatrixTests: XCTestCase {
             environment: [CloudEntitlementProbe.environmentOverrideKey: "1"]
         )
         record("icloud-unavailable-detected", !unavailable, "JETBATU_LOCAL_ONLY=1 reports CloudKit unavailable")
+        record(
+            "hosted-test-mode-is-local-only",
+            AppEnvironment.resolvedStoreMode(environment: ["XCTestConfigurationFilePath": "/tmp/x.xctestconfiguration"])
+                == .localOnly,
+            "a hosted test launch never touches an entitlement-less CloudKit container"
+        )
 
         let configuration = try PersistenceConfiguration.applicationDefault(mode: .localOnly)
         let stack = try await PersistenceStack.make(configuration: configuration)

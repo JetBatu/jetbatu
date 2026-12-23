@@ -235,6 +235,8 @@ schemes:
       gatherCoverageData: false
       targets:
         - JetBatuTests
+      environmentVariables:
+        JETBATU_LOCAL_ONLY: "1"
     archive:
       config: Release
   JetBatuMac:
@@ -248,6 +250,8 @@ schemes:
       gatherCoverageData: false
       targets:
         - JetBatuMacTests
+      environmentVariables:
+        JETBATU_LOCAL_ONLY: "1"
     archive:
       config: Release
   JetBatuWidgets:

@@ -93,13 +93,22 @@ final class AppEnvironment: ObservableObject {
         deviceProfile = DevicePerformanceProfile.current()
         do {
             let configuration = try PersistenceConfiguration.applicationDefault(
-                mode: CloudEntitlementProbe.resolvedMode()
+                mode: Self.resolvedStoreMode()
             )
             let stack = try await PersistenceStack.make(configuration: configuration)
             try await install(stack: stack)
         } catch {
             self.stage = .failure(Self.describe(error))
         }
+    }
+
+    static func resolvedStoreMode(
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> StoreMode {
+        if environment["XCTestConfigurationFilePath"] != nil {
+            return .localOnly
+        }
+        return CloudEntitlementProbe.resolvedMode(environment: environment)
     }
 
     func install(stack: PersistenceStack) async throws {

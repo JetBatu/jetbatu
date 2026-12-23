@@ -311,7 +311,34 @@ def gate_g4() -> GateResult:
             "Core Data, CloudKit and NSPersistentHistoryTracking require Apple frameworks; "
             f"cannot execute on {platform.system()}",
         )
-    return GateResult("G4", UNVERIFIED, "macOS detected; run xcodebuild test -scheme CloudPersistence for evidence")
+    log_path = ARTIFACTS / "cloudpersistence-tests.log"
+    if not log_path.exists():
+        return GateResult(
+            "G4",
+            UNVERIFIED,
+            "macOS detected; no cloudpersistence-tests.log in this run, so the Core Data suite is unproven",
+        )
+    text = log_path.read_text(encoding="utf-8", errors="ignore")
+    executed = re.findall(r"Executed (\d+) tests?, with (\d+) failures?", text)
+    if not executed:
+        return GateResult("G4", FAIL, "cloudpersistence-tests.log carries no test execution summary")
+    tests, failures = executed[-1]
+    passed_names = set(re.findall(r"Test Case '-\[CloudPersistenceTests\.([A-Za-z]+) ", text))
+    required = {"HistoryAndMigrationTests", "SchemaParityTests", "StoreTests", "ExportAndWipeTests"}
+    absent = sorted(required - passed_names)
+    if int(failures) != 0:
+        return GateResult("G4", FAIL, f"{failures} CloudPersistence tests failed")
+    if absent:
+        return GateResult("G4", FAIL, f"the suite did not run: {', '.join(absent)}")
+    if int(tests) < 40:
+        return GateResult("G4", FAIL, f"only {tests} CloudPersistence tests ran, expected at least 40")
+    return GateResult(
+        "G4",
+        PASS,
+        f"{tests} CloudPersistence tests passed on {platform.system()}: in-memory and SQLite stores, "
+        "persistent history, lightweight migration, model/schema parity, export and wipe",
+        "artifact: .artifacts/cloudpersistence-tests.log",
+    )
 
 
 def gate_g5() -> GateResult:

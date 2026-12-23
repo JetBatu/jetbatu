@@ -35,6 +35,16 @@ relative() {
   printf '%s' "${1#"$ROOT"/}"
 }
 
+run_on_files() {
+  local -a targets=()
+  local entry
+  while IFS= read -r entry; do
+    [ -n "$entry" ] && targets+=("$entry")
+  done
+  [ "${#targets[@]}" -eq 0 ] && return 0
+  "$@" "${targets[@]}"
+}
+
 scan_banned() {
   local token="$1"
   local description="$2"
@@ -42,7 +52,7 @@ scan_banned() {
   while IFS=: read -r file line _; do
     [ -z "${file:-}" ] && continue
     fail "$(relative "$file"):$line uses banned $description ($token)"
-  done < <(source_files | xargs -r grep -nF -- "$token" 2>/dev/null || true)
+  done < <(source_files | run_on_files grep -nF -- "$token" 2>/dev/null || true)
 }
 
 scan_banned_swift() {
@@ -52,7 +62,7 @@ scan_banned_swift() {
   while IFS=: read -r file line _; do
     [ -z "${file:-}" ] && continue
     fail "$(relative "$file"):$line uses banned $description ($token)"
-  done < <(swift_files | xargs -r grep -nF -- "$token" 2>/dev/null || true)
+  done < <(swift_files | run_on_files grep -nF -- "$token" 2>/dev/null || true)
 }
 
 scan_banned_pattern() {
@@ -62,7 +72,7 @@ scan_banned_pattern() {
   while IFS=: read -r file line _; do
     [ -z "${file:-}" ] && continue
     fail "$(relative "$file"):$line uses banned $description"
-  done < <(swift_files | xargs -r grep -nE -- "$pattern" 2>/dev/null || true)
+  done < <(swift_files | run_on_files grep -nE -- "$pattern" 2>/dev/null || true)
 }
 
 scan_core_purity() {
@@ -73,8 +83,8 @@ scan_core_purity() {
     while IFS=: read -r file line _; do
       [ -z "${file:-}" ] && continue
       fail "$(relative "$file"):$line imports $module inside AviationCore"
-    done < <(find "$core" -type f -name '*.swift' -print0 2>/dev/null \
-      | xargs -0 -r grep -nE "^[[:space:]]*import[[:space:]]+$module\b" 2>/dev/null || true)
+    done < <(find "$core" -type f -name '*.swift' -print 2>/dev/null \
+      | run_on_files grep -nE "^[[:space:]]*import[[:space:]]+$module\b" 2>/dev/null || true)
   done
 }
 
@@ -84,7 +94,7 @@ scan_platform_guards() {
     [ -z "${file:-}" ] && continue
     fail "$(relative "$file"):$line $message"
   done < <(
-    swift_files | xargs -r python3 "$SCRIPT_DIR/guard_context.py" 2>/dev/null || true
+    swift_files | run_on_files python3 "$SCRIPT_DIR/guard_context.py" 2>/dev/null || true
   )
 }
 
@@ -111,15 +121,15 @@ scan_available_guards() {
       if [ "$matched" -eq 0 ]; then
         fail "$(relative "$file"):$line uses $description ($needle) without '$guard_spec'"
       fi
-    done < <(swift_files | xargs -r grep -nF -- "$needle" 2>/dev/null || true)
+    done < <(swift_files | run_on_files grep -nF -- "$needle" 2>/dev/null || true)
   done
 }
 
 scan_scene_lifecycle() {
-  if ! source_files | xargs -r grep -lF -- "UIApplicationSceneManifest" 2>/dev/null | grep -q .; then
+  if ! source_files | run_on_files grep -lF -- "UIApplicationSceneManifest" 2>/dev/null | grep -q .; then
     fail "missing UIApplicationSceneManifest in Info.plist or project.yml (scene lifecycle required)"
   fi
-  if ! swift_files | xargs -r grep -lE '(@main\b|UIApplicationSceneDelegate)' 2>/dev/null | grep -q .; then
+  if ! swift_files | run_on_files grep -lE '(@main\b|UIApplicationSceneDelegate)' 2>/dev/null | grep -q .; then
     fail "no @main scene entry point found for the SwiftUI App lifecycle"
   fi
 }
@@ -276,7 +286,7 @@ SWIFT
   run_case "two-parameter onChange" \
     'printf "\nfunc legacy() { Text(\"x\").onChange(of: 1) { oldValue, newValue in _ = oldValue; _ = newValue } }\n" >> "$tmp/case/App/CockpitScene.swift"'
   run_case "missing scene manifest" \
-    'sed -i "/UIApplicationSceneManifest/d" "$tmp/case/project.yml"'
+    'grep -v "UIApplicationSceneManifest" "$tmp/case/project.yml" > "$tmp/case/project.yml.scene" && mv "$tmp/case/project.yml.scene" "$tmp/case/project.yml"'
   run_case "AppIntent without any availability guard" \
     'printf "\nstruct RogueIntent: AppIntent {}\n" >> "$tmp/case/App/CockpitScene.swift"'
   run_case "ContentUnavailableView" \

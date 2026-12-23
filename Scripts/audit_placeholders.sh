@@ -56,6 +56,16 @@ swift_files() {
   audited_files | grep -E '\.swift$' || true
 }
 
+run_on_files() {
+  local -a targets=()
+  local entry
+  while IFS= read -r entry; do
+    [ -n "$entry" ] && targets+=("$entry")
+  done
+  [ "${#targets[@]}" -eq 0 ] && return 0
+  "$@" "${targets[@]}"
+}
+
 # WidgetKit requires a method literally named `placeholder(in:)`; the required Apple API name is the only
 # exemption, and the self-test proves a genuine placeholder in the same file is still reported.
 ALLOWED_API_LINES='func[[:space:]]+placeholder\(in[[:space:]]+context:[[:space:]]+Context\)'
@@ -72,7 +82,7 @@ scan_markers() {
       continue
     fi
     fail "$(relative "$file"):$line contains placeholder marker '$marker'"
-  done < <(audited_files | xargs -r grep -nE -i -- "$pattern" 2>/dev/null || true)
+  done < <(audited_files | run_on_files grep -nE -i -- "$pattern" 2>/dev/null || true)
 }
 
 scan_empty_bodies() {
@@ -81,7 +91,7 @@ scan_empty_bodies() {
     [ -z "${file:-}" ] && continue
     fail "$(relative "$file"):$line has an empty View body"
   done < <(
-    swift_files | xargs -r awk '
+    swift_files | run_on_files awk '
       /var[[:space:]]+body[[:space:]]*:[[:space:]]*some[[:space:]]+View[[:space:]]*\{[[:space:]]*\}/ {
         print FILENAME ":" FNR ":empty"
         next
@@ -104,7 +114,7 @@ scan_stub_returns() {
     [ -z "${file:-}" ] && continue
     fail "$(relative "$file"):$line returns a stub EmptyView body"
   done < <(
-    swift_files | xargs -r grep -nE 'body[[:space:]]*:[[:space:]]*some[[:space:]]+View[[:space:]]*\{[[:space:]]*EmptyView\(\)[[:space:]]*\}' 2>/dev/null || true
+    swift_files | run_on_files grep -nE 'body[[:space:]]*:[[:space:]]*some[[:space:]]+View[[:space:]]*\{[[:space:]]*EmptyView\(\)[[:space:]]*\}' 2>/dev/null || true
   )
 }
 
