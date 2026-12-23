@@ -21,7 +21,7 @@ A gate is never reported `PASS` on the strength of file presence alone when an e
 | G1 | 4-platform unsigned build | `bash Scripts/gate_build.sh` | macOS only |
 | G2 | Airport dataset | `python3 Scripts/validate_airports.py` | Linux + macOS |
 | G3 | Pure-Swift physics & timer | `swift test --package-path Packages/AviationCore` | Linux + macOS |
-| G4 | Core Data / SQLite history / schema parity | `xcodebuild test -scheme CloudPersistence` | macOS only |
+| G4 | Core Data / SQLite history / schema parity | `swift test --package-path Packages/CloudPersistence` | macOS CI |
 | G5 | Legacy API audit | `bash Scripts/audit_legacy_apis.sh --self-test` | Linux + macOS |
 | G6 | Zero placeholders | `bash Scripts/audit_placeholders.sh --self-test` | Linux + macOS |
 | G7 | Accessibility & legacy device profile | `xcodebuild test -scheme JetBatuTests` | macOS only |

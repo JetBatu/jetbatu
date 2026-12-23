@@ -6,27 +6,34 @@ signing). Nothing here may be reported as verified, green, or done.
 Environment of record: Linux 6.18 / Debian 13 x86_64, Swift 6.0.3, Python 3.12. No Apple SDK, no `xcodebuild`,
 no simulator, no signing identity.
 
-## Blocking for M2 — CloudPersistence and the vertical slice
+## M2 status — built and tested on CI, with these honest limits
 
-| Item | Why it is unverified | What proves it |
-| --- | --- | --- |
-| Programmatic `NSManagedObjectModel` (`CDPilotProfile`, `CDStudySubject`, `CDFlightSession`, `CDPassportStamp`) | `CoreData` / `CloudKit` do not exist on Linux, so the package cannot even compile here | `xcodebuild test -scheme CloudPersistence` on macOS |
-| Local-only fallback when CloudKit entitlements are absent | Requires a signed or unsigned Apple build to launch | Launch with `JETBATU_LOCAL_ONLY=1` on macOS/iOS simulator |
-| Temp-file SQLite persistent-history test | `NSPersistentHistoryTracking` needs a real SQLite store inside Apple's Core Data | `CloudPersistenceTests` on macOS |
-| Model ↔ `CloudKit/schema.ckdb` 1:1 parity test | Needs the model instantiated at runtime | Parity test target on macOS |
-| JSON/CSV export and double-confirmed delete-all | Needs Core Data and the CloudKit client | `CloudPersistenceTests` + manual run |
-| iOS vertical slice: Plan → Board → Fly → Land → Stamp → Logbook | Needs SwiftUI + a simulator | Manual run on an iOS 16 simulator |
-| Mid-flight kill recovery | Needs a real process lifecycle | Manual run on device/simulator |
+M2 is GREEN against the GitHub Actions macOS runner (run 51309711025, Xcode 26.6):
 
-M2 is recorded as **BLOCKED**, not done. Gate G4 reports `UNVERIFIED_REQUIRES_HARDWARE_OR_SIGNING` when the sources
-exist on a non-Apple host and `FAIL` while the sources are absent, so it can never read as green from here.
+- `swift test --package-path Packages/CloudPersistence` → **47 tests, 0 failures**, on a temp-file SQLite store
+  with persistent history, in-memory stores, a legacy-model migration, schema parity, export and wipe.
+- `xcodebuild ... -scheme JetBatu -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO` →
+  **BUILD SUCCEEDED**.
+- `xcodebuild ... -scheme JetBatuMac -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO` →
+  **BUILD SUCCEEDED**.
 
-## Apple-only gates — never executed
+What that proof does **not** cover:
+
+| Item | Why it is still unverified |
+| --- | --- |
+| The CloudKit path itself (`NSPersistentCloudKitContainer` against the Private database) | Needs a signed build with the `iCloud.com.jetbatu.app` entitlement. Every executed test runs local-only, by design. |
+| The vertical slice as a running UI | It compiles, but no simulator run has happened: no onboarding, planning, tear, cockpit, landing, stamp or logbook screen has been tapped. |
+| The automatic CloudKit→local fallback | The fallback branch is exercised only when CloudKit store loading throws, which requires a signed CloudKit build. |
+| Mid-flight kill recovery in the real process | `openSession()` restore is unit-tested; the actual relaunch behaviour is not. |
+| iPad Split View layout | The iPad target compiles, but no iPad simulator run exists. |
+| Widget, watch and watch-widget targets | Their sources arrive at M4; the targets are generated but not embedded or built. |
+
+## Apple-only gates — never executed## Apple-only gates — never executed
 
 | Gate | Scope | Why |
 | --- | --- | --- |
 | G1 | 4-platform unsigned build (`xcodebuild`, `xcodegen`) | No Xcode. `xcodegen` is not even installable here. |
-| G4 | Core Data / SQLite history / schema parity | Apple frameworks only. |
+| G4 | Core Data / SQLite history / schema parity | Executed by the macOS CI job, not on this host. Locally it stays `UNVERIFIED` because the gate refuses to report an Apple result it did not run. |
 | G7 | Accessibility and `<3.5 GB` RAM device profile | Needs a simulator or device and Instruments. |
 | G8 | Pinned-simulator snapshot and layout matrix | Needs Xcode snapshots on a pinned simulator. |
 | G10 | Audio engine, haptics, strict mode, 8h Live Activity cap | Needs AVFAudio/CoreHaptics/ActivityKit runtime. |
@@ -37,11 +44,10 @@ exist on a non-Apple host and `FAIL` while the sources are absent, so it can nev
 
 - The GitHub Linux job is **green**: dataset validation, six auditor self-tests, the `AviationCore` suite, and the
   Linux-executable gate board all passed on a clean clone (run 51293817421, job "AviationCore + auditors (Linux)").
-- The macOS runner image (`macos-15`) ships **Xcode 16.4**, which is *below* the pinned Xcode 27 floor in
-  `CONSTITUTION.md` §3. The Apple build job therefore records `G1 UNVERIFIED: runner Xcode 16.4 < 26` and does not
-  fabricate a build result. G1 becomes attemptable only on a runner image with Xcode 26 or newer.
-- The job also skips until `App/`, `Widgets/`, `Watch/`, or `WatchWidgets/` contain Swift sources, which is the M2/M3
-  deliverable. It is wired to start building automatically the moment those sources are committed.
+- The first run reported the runner image as `macos-15` with Xcode 16.4. A later run on `macos-latest` reports
+  **Xcode 26.6**, which meets the development compiler floor; the App Store submission floor (Xcode 27) remains
+  unverified and is satisfied only by an Xcode Cloud release build.
+- The widget, watch and watch-widget targets are not yet built by CI; they need their sources at M4.
 
 ## Runtime behaviour never observed
 

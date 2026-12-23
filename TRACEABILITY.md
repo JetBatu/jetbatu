@@ -21,11 +21,11 @@ Total requirements: **123**.
 | REQ-UX-005 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
 | REQ-UX-006 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
 | REQ-UX-007 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-010 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-011 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-012 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-013 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
-| REQ-UX-014 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
+| REQ-UX-010 | 01-ux.md | `App/RootView.swift` | `unsigned iOS build on macOS CI` | partial: loop implemented, M3 completes the UI |
+| REQ-UX-011 | 01-ux.md | `App/PlannerViews.swift` | `unsigned iOS build on macOS CI` | partial: tear gesture + single-board guard |
+| REQ-UX-012 | 01-ux.md | `App/CockpitViews.swift` | `unsigned iOS build on macOS CI` | partial: explicit Land action |
+| REQ-UX-013 | 01-ux.md | `App/AppEnvironment.swift` | `unsigned iOS build on macOS CI` | partial: failure message keeps the session |
+| REQ-UX-014 | 01-ux.md | `Packages/CloudPersistence/Sources/CloudPersistence/FlightLog.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/StoreTests.swift` | verified: newest-first query |
 | REQ-UX-020 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
 | REQ-UX-021 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
 | REQ-UX-022 | 01-ux.md | `App` | `pending M3 test target` | planned — M3 |
@@ -75,25 +75,25 @@ Total requirements: **123**.
 | REQ-CORE-052 | 02-core-physics.md | `Packages/AviationCore/Sources/AviationCore/FlightTimerEngine.swift` | `Packages/AviationCore/Tests/AviationCoreTests/FlightTimerEngineTests.swift` | verified |
 | REQ-CORE-053 | 02-core-physics.md | `Packages/AviationCore/Sources/AviationCore/FlightTimerEngine.swift` | `Packages/AviationCore/Tests/AviationCoreTests/FlightTimerEngineTests.swift` | verified |
 | REQ-CORE-054 | 02-core-physics.md | `Packages/AviationCore/Sources/AviationCore/FlightTimerEngine.swift` | `Packages/AviationCore/Tests/AviationCoreTests/FlightTimerEngineTests.swift` | verified |
-| REQ-DATA-001 | 03-persistence.md | `Packages/CloudPersistence` | `pending M2 test target` | planned — M2 |
-| REQ-DATA-002 | 03-persistence.md | `Packages/CloudPersistence` | `pending M2 test target` | planned — M2 |
-| REQ-DATA-003 | 03-persistence.md | `Packages/CloudPersistence` | `pending M2 test target` | planned — M2 |
-| REQ-DATA-004 | 03-persistence.md | `Packages/CloudPersistence` | `pending M2 test target` | planned — M2 |
-| REQ-DATA-005 | 03-persistence.md | `Packages/CloudPersistence` | `pending M2 test target` | planned — M2 |
-| REQ-DATA-006 | 03-persistence.md | `Packages/CloudPersistence` | `pending M2 test target` | planned — M2 |
-| REQ-DATA-007 | 03-persistence.md | `Packages/CloudPersistence` | `pending M2 test target` | planned — M2 |
-| REQ-DATA-010 | 03-persistence.md | `Packages/CloudPersistence` | `pending M2 test target` | planned — M2 |
-| REQ-DATA-011 | 03-persistence.md | `Packages/CloudPersistence` | `pending M2 test target` | planned — M2 |
-| REQ-DATA-012 | 03-persistence.md | `Packages/CloudPersistence` | `pending M2 test target` | planned — M2 |
-| REQ-DATA-013 | 03-persistence.md | `Packages/CloudPersistence` | `pending M2 test target` | planned — M2 |
-| REQ-DATA-020 | 03-persistence.md | `Packages/CloudPersistence` | `pending M2 test target` | planned — M2 |
-| REQ-DATA-021 | 03-persistence.md | `Packages/CloudPersistence` | `pending M2 test target` | planned — M2 |
-| REQ-DATA-022 | 03-persistence.md | `Packages/CloudPersistence` | `pending M2 test target` | planned — M2 |
-| REQ-DATA-023 | 03-persistence.md | `Packages/CloudPersistence` | `pending M2 test target` | planned — M2 |
-| REQ-DATA-024 | 03-persistence.md | `Packages/CloudPersistence` | `pending M2 test target` | planned — M2 |
-| REQ-DATA-030 | 03-persistence.md | `Packages/CloudPersistence` | `pending M2 test target` | planned — M2 |
-| REQ-DATA-031 | 03-persistence.md | `Packages/CloudPersistence` | `pending M2 test target` | planned — M2 |
-| REQ-DATA-032 | 03-persistence.md | `Packages/CloudPersistence` | `pending M2 test target` | planned — M2 |
+| REQ-DATA-001 | 03-persistence.md | `Packages/CloudPersistence/Sources/CloudPersistence/ManagedObjectModelFactory.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/ManagedObjectModelTests.swift` | verified (macOS CI, 47 tests) |
+| REQ-DATA-002 | 03-persistence.md | `Packages/CloudPersistence/Sources/CloudPersistence/ManagedObjectModelFactory.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/ManagedObjectModelTests.swift` | verified (macOS CI, 47 tests) |
+| REQ-DATA-003 | 03-persistence.md | `Packages/CloudPersistence/Sources/CloudPersistence/PersistenceSchema.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/ManagedObjectModelTests.swift` | verified (macOS CI, 47 tests) |
+| REQ-DATA-004 | 03-persistence.md | `Packages/CloudPersistence/Sources/CloudPersistence/ManagedObjectModelFactory.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/ManagedObjectModelTests.swift` | verified (macOS CI, 47 tests) |
+| REQ-DATA-005 | 03-persistence.md | `Packages/CloudPersistence/Sources/CloudPersistence/ManagedObjectModelFactory.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/ManagedObjectModelTests.swift` | verified (macOS CI, 47 tests) |
+| REQ-DATA-006 | 03-persistence.md | `Packages/CloudPersistence/Sources/CloudPersistence/PersistenceSchema.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/ManagedObjectModelTests.swift` | verified (macOS CI, 47 tests) |
+| REQ-DATA-007 | 03-persistence.md | `Packages/CloudPersistence/Sources/CloudPersistence/CloudKitSchema.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/SchemaParityTests.swift` | verified (macOS CI, 47 tests) |
+| REQ-DATA-010 | 03-persistence.md | `Packages/CloudPersistence/Sources/CloudPersistence/PersistenceStack.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/StoreTests.swift` | verified (macOS CI, 47 tests) |
+| REQ-DATA-011 | 03-persistence.md | `Packages/CloudPersistence/Sources/CloudPersistence/PersistenceStack.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/StoreTests.swift` | verified (macOS CI, 47 tests) |
+| REQ-DATA-012 | 03-persistence.md | `Packages/CloudPersistence/Sources/CloudPersistence/PersistenceStack.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/StoreTests.swift + HistoryAndMigrationTests.swift` | verified (macOS CI, 47 tests) |
+| REQ-DATA-013 | 03-persistence.md | `Packages/CloudPersistence/Sources/CloudPersistence/FlightLog.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/StoreTests.swift` | verified (macOS CI, 47 tests) |
+| REQ-DATA-020 | 03-persistence.md | `Packages/CloudPersistence/Sources/CloudPersistence/FlightLog.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/StoreTests.swift` | verified (macOS CI, 47 tests) |
+| REQ-DATA-021 | 03-persistence.md | `Packages/CloudPersistence/Sources/CloudPersistence/PersistenceStack.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/HistoryAndMigrationTests.swift` | verified (macOS CI, 47 tests) |
+| REQ-DATA-022 | 03-persistence.md | `Packages/CloudPersistence/Sources/CloudPersistence/ManagedObjectModelFactory.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/HistoryAndMigrationTests.swift` | verified (macOS CI, 47 tests) |
+| REQ-DATA-023 | 03-persistence.md | `Packages/CloudPersistence/Sources/CloudPersistence/FlightLog.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/ExportAndWipeTests.swift` | verified (macOS CI, 47 tests) |
+| REQ-DATA-024 | 03-persistence.md | `Packages/CloudPersistence/Sources/CloudPersistence/FlightLog.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/ExportAndWipeTests.swift` | verified (macOS CI, 47 tests) |
+| REQ-DATA-030 | 03-persistence.md | `App/AppEnvironment.swift` | `unsigned iOS build on macOS CI` | partial: slice wired to real persistence; UI run pending |
+| REQ-DATA-031 | 03-persistence.md | `App/AppEnvironment.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/StoreTests.swift` | partial: retry path present, UI run pending |
+| REQ-DATA-032 | 03-persistence.md | `Packages/CloudPersistence/Sources/CloudPersistence/FlightLog.swift` | `Packages/CloudPersistence/Tests/CloudPersistenceTests/StoreTests.swift` | verified (macOS CI, 47 tests) (openSession restore) |
 | REQ-PLAT-001 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
 | REQ-PLAT-002 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |
 | REQ-PLAT-003 | 04-platforms.md | `App` | `pending M4 test target` | planned — M4 |

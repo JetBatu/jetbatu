@@ -8,10 +8,11 @@ Single source of truth for milestone state. Updated at every milestone boundary.
 | Item | Value |
 | --- | --- |
 | Host OS | Linux 6.18 (Debian 13, x86_64) — no Xcode, no simulator, no Apple SDK |
+| Compile/test runner | GitHub Actions `macos-latest` → **Xcode 26.6**, runner cloud-macos |
 | Swift | 6.0.3-RELEASE (installed locally for `swift test` on `Packages/AviationCore`) |
 | Python | 3.12 |
 | Network | Available (used once to fetch OurAirports and ISO 3166-1 source data) |
-| Apple targets | **Cannot be compiled here.** Every Apple-framework gate is `UNVERIFIED_REQUIRES_HARDWARE_OR_SIGNING`. |
+| Apple targets | Not compilable locally; compiled and tested by the macOS CI job (Xcode 26.6). Locally executed gates never claim Apple results. |
 
 ## Milestone Board
 
@@ -19,14 +20,14 @@ Single source of truth for milestone state. Updated at every milestone boundary.
 | --- | --- | --- | --- |
 | M0 | Governance, specs, self-tested auditors, airport dataset, icons, manifests, CI | **GREEN** (G0, G2 PASS) | `.artifacts/g0-auditor-self-tests.log`, `.artifacts/g2-airports.log` |
 | M1 | `AviationCore` physics, dataset, search, routes, timer | **GREEN** (G3 PASS, 93 tests) | `.artifacts/g3-aviationcore-tests.log` |
-| M2 | `CloudPersistence` + iOS vertical slice | **BLOCKED — requires macOS + Xcode** | `UNVERIFIED.md` §M2 |
+| M2 | `CloudPersistence` + iOS vertical slice | **GREEN on CI** (47 tests, unsigned iOS + macOS builds) | macOS CI run 51309711025 |
 | M3 | Cockpit UI, audio, customization, legal screens | Not started | — |
 | M4 | macOS, watchOS, widgets, Live Activities | Not started | — |
 | M5 | Snapshots, performance on hardware, full gate board | Partially: search p95 verified in release on Linux | `.artifacts/g13-search-performance.log` |
 | M6 | App Store release kit | Not started | — |
 
-**Current position: M0 and M1 are GREEN and committed. M2 cannot be executed on this host, so the mandated M2 human
-approval checkpoint is presented with M2 recorded as BLOCKED rather than faked. See `UNVERIFIED.md`.**
+**Current position: M0, M1 and M2 are GREEN. M2's evidence comes from the GitHub Actions macOS runner, because this
+host cannot compile Apple frameworks. The mandated M2 human approval checkpoint is now open — M3/M4 have not started.**
 
 ## M0 — Governance, Specs & Self-Tested Audit Tooling
 
@@ -76,10 +77,43 @@ passing), 1 for the placeholder scope, 1 for the icon PNG fast path. All resolve
 Verification: `swift test --package-path Packages/AviationCore` → **93 tests, 0 failures**. Release-mode
 `AirportSearchTests` enforces the p95 < 1 ms search budget.
 
+## M2 — CloudPersistence + Vertical Slice
+
+Toolchain policy amended per review (CONSTITUTION.md §3): development CI accepts the runner's Xcode for unsigned
+compile and test; the Xcode 27 requirement is scoped to App Store submission and stays `UNVERIFIED` until an Xcode
+Cloud release build exists. The runner turned out to provide **Xcode 26.6**, not 16.4 — recorded, not assumed.
+
+| Component | Content |
+| --- | --- |
+| Programmatic model | Four entities built in code; every attribute optional or defaulted, every relationship optional with a mutual inverse, zero uniqueness constraints, `Int32 sortIndex` instead of ordered relationships, sessions storing only `originIATA`/`destinationIATA`. `versionIdentifiers == ["1.0.0"]`. |
+| Store modes | `NSPersistentCloudKitContainer` for the Private CloudKit database, with an automatic local-only fallback that cannot crash; `JETBATU_LOCAL_ONLY=1` plus a `SecTask` entitlement probe on macOS and an Info.plist declaration elsewhere decide the mode. |
+| History | `NSPersistentHistoryTrackingKey` + remote-change notifications on SQLite, proven by a temp-file test that reads real `NSPersistentHistoryTransaction` records and re-reads them after a close/reopen. |
+| Migration | A test builds a reduced legacy model (v0.9.0), writes rows through it, then opens the store with the current v1.0.0 model and asserts lightweight migration preserved the data and defaulted the new attributes. |
+| Schema parity | `CloudKitSchema` parses `CloudKit/schema.ckdb` and `SchemaParity` compares it to the model 1:1 in both directions; drift tests cover a missing record type, a missing field, a wrong field type, an extra field and an extra record type. |
+| Export / wipe | JSON (ISO-8601, sorted keys) and one CSV per entity with correct quoting; delete-all fetches and deletes object by object so CloudKit sees the deletions, and is proven durable across a SQLite reopen. |
+| Actor boundary | `FlightLog` is an actor; `NSManagedObject` never crosses a task boundary, only `Sendable` DTOs. |
+| Vertical slice | Plan → tear the boarding pass → live `ContinuousClock` cockpit → land → save a procedural passport stamp → logbook, wired to real persistence, with the resolved store mode shown in the UI. |
+
+Verification (GitHub Actions run 51309711025, `macos-latest`, Xcode 26.6):
+
+```
+CloudPersistence tests (local-only, unsigned)   Executed 47 tests, with 0 failures
+Build iOS (unsigned)                            ** BUILD SUCCEEDED **
+Build macOS (unsigned)                          ** BUILD SUCCEEDED **
+AviationCore + auditors (Linux)                 success (93 + 47 sessions of gates, G0/G2/G3/G5/G6/G15 PASS)
+```
+
+Iterations used on G4/G1: **2**
+1. Missing `import CloudPersistence` in `App/CockpitViews.swift`; 17 `try await` calls inside `XCTAssert`
+   autoclosures; `count(for:)` needed `NSFetchRequest<NSFetchRequestResult>`.
+2. Green — no third iteration required.
+
 ## Next Actions
 
-1. On a macOS host: `xcodegen generate` + the G1 four-platform unsigned build, then close out M2 (see `UNVERIFIED.md`).
-2. Until then, M2 remains BLOCKED and is not claimed as complete.
+1. **Human approval gate for M2 is open.** Review the run 51309711025 evidence and the M2 code before M3 starts.
+2. After approval: M3 (full `CockpitDesign`, 6 themes, 5-scene onboarding, audio/haptics, legal screens, full
+   accessibility) and the remaining gate work G7/G8/G9/G11/G12.
+3. Widget, watch and iPad-specific targets still need their sources before the full G1 matrix can run.
 
 ## Amendments
 
@@ -90,3 +124,6 @@ Verification: `swift test --package-path Packages/AviationCore` → **93 tests, 
 | M0 | Placeholder audit scope narrowed to shipped code/content; governance markdown and the tooling that names the markers are excluded. |
 | M0 | `guard_context.py` added because a line-window guard heuristic produced a false negative on `#endif`-adjacent code. |
 | M1 | Diacritic folding implemented in-package instead of `String.applyingTransform`, which is unavailable on Linux Foundation. |
+| M2 | Toolchain policy amended (review): development CI accepts the runner Xcode for unsigned compile/test; Xcode 27 remains the App Store submission floor, tracked in UNVERIFIED.md. |
+| M2 | `JetBatuMac` split out as its own macOS target (`com.jetbatu.app`) instead of a multiplatform target, so `xcodebuild` targets a plain scheme name. |
+| M2 | Widget, watch and watch-widget targets are generated but no longer embedded in the app targets until their sources arrive at M4; embedding an empty extension would not compile. |
