@@ -1,5 +1,5 @@
 #if os(iOS)
-    import ActivityKit
+    @preconcurrency import ActivityKit
     import Foundation
     import SharedFlightState
 
