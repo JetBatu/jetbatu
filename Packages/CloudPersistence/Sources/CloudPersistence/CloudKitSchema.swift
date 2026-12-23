@@ -102,17 +102,13 @@ public struct CloudKitSchema: Equatable, Sendable {
 
     public static func fieldType(for attributeType: NSAttributeType) -> CloudKitFieldType {
         switch attributeType {
-        case .stringAttributeType, .UUIDAttributeType, .URIAttributeType:
-            return .string
         case .dateAttributeType:
             return .timestamp
         case .integer16AttributeType, .integer32AttributeType, .integer64AttributeType, .booleanAttributeType:
             return .int64
         case .doubleAttributeType, .floatAttributeType, .decimalAttributeType:
             return .double
-        case .binaryDataAttributeType, .transformableAttributeType, .objectIDAttributeType:
-            return .string
-        @unknown default:
+        default:
             return .string
         }
     }

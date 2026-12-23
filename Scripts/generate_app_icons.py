@@ -51,17 +51,17 @@ IOS_MATRIX: tuple[tuple[str, str, str, int], ...] = (
     ("ios-marketing", "1024x1024", "1x", 1024),
 )
 
-MAC_MATRIX: tuple[tuple[str, int], ...] = (
-    ("16x16", 16),
-    ("16x16", 32),
-    ("32x32", 32),
-    ("32x32", 64),
-    ("128x128", 128),
-    ("128x128", 256),
-    ("256x256", 256),
-    ("256x256", 512),
-    ("512x512", 512),
-    ("512x512", 1024),
+MAC_MATRIX: tuple[tuple[str, str, int], ...] = (
+    ("16x16", "1x", 16),
+    ("16x16", "2x", 32),
+    ("32x32", "1x", 32),
+    ("32x32", "2x", 64),
+    ("128x128", "1x", 128),
+    ("128x128", "2x", 256),
+    ("256x256", "1x", 256),
+    ("256x256", "2x", 512),
+    ("512x512", "1x", 512),
+    ("512x512", "2x", 1024),
 )
 
 ALT_SIZES: tuple[int, ...] = (120, 152, 180, 1024)
@@ -351,10 +351,27 @@ def contents_ios() -> dict[str, object]:
     return {"images": images, "info": {"author": "xcode", "version": 1}}
 
 
+def prune_pngs(directory: Path, keep: set[str]) -> int:
+    if not directory.exists():
+        return 0
+    removed = 0
+    for path in sorted(directory.glob("*.png")):
+        if path.name not in keep:
+            path.unlink()
+            removed += 1
+    return removed
+
+
+def mac_file_name(size: str, scale: str) -> str:
+    return f"icon-mac-{size}-{scale}.png"
+
+
 def contents_macos() -> dict[str, object]:
     images: list[dict[str, str]] = []
-    for size, pixels in MAC_MATRIX:
-        images.append({"filename": f"icon-mac-{pixels}.png", "idiom": "mac", "scale": size, "size": size})
+    for size, scale, _pixels in MAC_MATRIX:
+        images.append(
+            {"filename": mac_file_name(size, scale), "idiom": "mac", "scale": scale, "size": size}
+        )
     return {"images": images, "info": {"author": "xcode", "version": 1}}
 
 
@@ -368,27 +385,38 @@ def build(_root: Path, output_root: Path) -> dict[str, int]:
         return render_cache[key]
 
     written = 0
+    pruned = 0
     ios_dir = output_root / IOS_SET.relative_to(REPO_ROOT)
     mac_dir = output_root / MAC_SET.relative_to(REPO_ROOT)
     alt_dir = output_root / ALT_DIR.relative_to(REPO_ROOT)
 
     primary_name = "TerminalPaper"
-    for _idiom, _size, _scale, pixels in IOS_MATRIX:
-        write(ios_dir / f"icon-{pixels}.png", icon(primary_name, pixels))
+    ios_names = {f"icon-{pixels}.png" for _idiom, _size, _scale, pixels in IOS_MATRIX}
+    for name in sorted(ios_names):
+        write(ios_dir / name, icon(primary_name, int(name.removeprefix("icon-").removesuffix(".png"))))
         written += 1
     write(ios_dir / "Contents.json", json.dumps(contents_ios(), indent=2).encode() + b"\n")
     written += 1
+    pruned += prune_pngs(ios_dir, ios_names)
 
-    for _size, pixels in MAC_MATRIX:
-        write(mac_dir / f"icon-mac-{pixels}.png", icon(primary_name, pixels))
+    mac_names: set[str] = set()
+    for size, scale, pixels in MAC_MATRIX:
+        name = mac_file_name(size, scale)
+        mac_names.add(name)
+        write(mac_dir / name, icon(primary_name, pixels))
         written += 1
     write(mac_dir / "Contents.json", json.dumps(contents_macos(), indent=2).encode() + b"\n")
     written += 1
+    pruned += prune_pngs(mac_dir, mac_names)
 
+    alt_names: set[str] = set()
     for name in VARIANTS:
         for pixels in ALT_SIZES:
-            write(alt_dir / f"AppIcon-{name}-{pixels}.png", icon(name, pixels))
+            file_name = f"AppIcon-{name}-{pixels}.png"
+            alt_names.add(file_name)
+            write(alt_dir / file_name, icon(name, pixels))
             written += 1
+    pruned += prune_pngs(alt_dir, alt_names)
 
     for name in VARIANTS:
         if name == primary_name:
@@ -399,8 +427,9 @@ def build(_root: Path, output_root: Path) -> dict[str, int]:
             written += 1
         write(alternate_set / "Contents.json", json.dumps(contents_ios(), indent=2).encode() + b"\n")
         written += 1
+        pruned += prune_pngs(alternate_set, ios_names)
 
-    return {"written": written}
+    return {"written": written, "pruned": pruned}
 
 
 def self_test() -> int:
@@ -466,7 +495,10 @@ def main(argv: list[str]) -> int:
         return self_test()
 
     info = build(REPO_ROOT, args.output)
-    print(f"generate_app_icons.py: wrote {info['written']} files across {len(VARIANTS)} icon variants")
+    print(
+        f"generate_app_icons.py: wrote {info['written']} files across {len(VARIANTS)} icon variants"
+        f" (pruned {info['pruned']} stale)"
+    )
     print(f"  iOS/iPadOS : {IOS_SET.relative_to(REPO_ROOT)}")
     print(f"  macOS      : {MAC_SET.relative_to(REPO_ROOT)}")
     print(f"  alternates : {ALT_DIR.relative_to(REPO_ROOT)}")

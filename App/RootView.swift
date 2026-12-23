@@ -58,7 +58,7 @@ struct RootView: View {
     private var content: some View {
         switch environment.stage {
         case .loading:
-            ProgressView(Text(key: L10n.appLoading))
+            ProgressView { Text(key: L10n.appLoading) }
                 .accessibilityIdentifier(AccessibilityIdentifier.onboardingRoot)
         case .onboarding:
             OnboardingFlow()
@@ -99,7 +99,7 @@ struct MessageBanner: View {
                 .font(.callout)
                 .foregroundColor(palette.primaryText.color)
             Spacer(minLength: 0)
-            Button(Text(key: L10n.legalCancel), action: dismiss)
+            Button(action: dismiss) { Text(key: L10n.legalCancel) }
                 .font(.callout.weight(.semibold))
                 .tint(palette.accent.color)
                 .frame(minHeight: 44)
@@ -142,7 +142,11 @@ struct OnboardingFlow: View {
                     .font(.headline)
                     .foregroundColor(palette.primaryText.color)
                 Spacer()
-                Button(Text(key: L10n.onboardingSkip)) { environment.skipOnboarding() }
+                Button {
+                    environment.skipOnboarding()
+                } label: {
+                    Text(key: L10n.onboardingSkip)
+                }
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("onboarding.skip")
             }
@@ -241,7 +245,7 @@ private struct OnboardingCallsign: View {
 
     var body: some View {
         OnboardingScene(titleKey: L10n.onboardingScene2Title, bodyKey: L10n.onboardingScene2Body) {
-            TextField(Text(key: L10n.onboardingCallsignLabel), text: $environment.callsignDraft)
+            TextField(L10n.string(L10n.onboardingCallsignLabel), text: $environment.callsignDraft)
                 .textFieldStyle(.roundedBorder)
                 .frame(minHeight: 44)
                 .accessibilityIdentifier(AccessibilityIdentifier.onboardingCallsignField)

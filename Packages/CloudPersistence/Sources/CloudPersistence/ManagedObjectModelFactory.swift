@@ -147,7 +147,6 @@ public enum ManagedObjectModelFactory {
             description.isOptional = true
             description.defaultValue = nil
         }
-        description.isIndexed = false
         return description
     }
 
