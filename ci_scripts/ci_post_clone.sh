@@ -30,6 +30,7 @@ python3 Scripts/validate_airports.py --self-test
 python3 Scripts/generate_app_icons.py --self-test
 python3 Scripts/build_airports_json.py --self-test
 python3 Scripts/build_country_catalog.py --self-test
+python3 Scripts/build_localization.py --self-test
 python3 Scripts/audit_gates.py --self-test
 
 echo "-- core package --"

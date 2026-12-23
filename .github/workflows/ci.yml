@@ -30,6 +30,7 @@ jobs:
           python3 Scripts/generate_app_icons.py --self-test
           python3 Scripts/build_airports_json.py --self-test
           python3 Scripts/build_country_catalog.py --self-test
+          python3 Scripts/build_localization.py --self-test
           python3 Scripts/audit_gates.py --self-test
       - name: AviationCore tests
         run: swift test --package-path Packages/AviationCore
@@ -60,6 +61,12 @@ jobs:
           JETBATU_LOCAL_ONLY: "1"
         run: |
           swift test --package-path Packages/CloudPersistence 2>&1 | tee -a .artifacts/cloudpersistence-tests.log
+      - name: CockpitDesign tests
+        run: |
+          swift test --package-path Packages/CockpitDesign 2>&1 | tee -a .artifacts/cockpitdesign-tests.log
+      - name: AudioHaptics tests
+        run: |
+          swift test --package-path Packages/AudioHaptics 2>&1 | tee -a .artifacts/audiohaptics-tests.log
       - name: Install xcodegen
         run: brew install xcodegen
       - name: Generate project

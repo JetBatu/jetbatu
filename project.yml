@@ -30,6 +30,10 @@ packages:
     path: Packages/AviationCore
   CloudPersistence:
     path: Packages/CloudPersistence
+  CockpitDesign:
+    path: Packages/CockpitDesign
+  AudioHaptics:
+    path: Packages/AudioHaptics
 
 fileGroups:
   - CONSTITUTION.md

@@ -183,6 +183,7 @@ def gate_g0() -> GateResult:
         ("Scripts/generate_app_icons.py", "--self-test"),
         ("Scripts/build_airports_json.py", "--self-test"),
         ("Scripts/build_country_catalog.py", "--self-test"),
+        ("Scripts/build_localization.py", "--self-test"),
     )
     transcripts: list[str] = []
     for script, flag in audits:
@@ -200,7 +201,7 @@ def gate_g0() -> GateResult:
                 "logfile: .artifacts/g0-auditor-self-tests.log",
             )
     log = write_log("g0-auditor-self-tests", "\n\n".join(transcripts))
-    return GateResult("G0", PASS, "hygiene, secret scan and 6 auditor self-tests clean", f"logfile: {log}")
+    return GateResult("G0", PASS, "hygiene, secret scan and 7 auditor self-tests clean", f"logfile: {log}")
 
 
 def gate_g1() -> GateResult:
@@ -273,10 +274,15 @@ def gate_g6() -> GateResult:
     return GateResult("G6", PASS, output, f"logfile: {log}")
 
 
-def count_swift_matches(pattern: str, root: str) -> int:
+def count_matches(pattern: str, root: str, suffixes: tuple[str, ...] = ("swift",)) -> int:
     matcher = re.compile(pattern)
+    base = REPO_ROOT / root
+    if not base.exists():
+        return 0
     total = 0
-    for path in (REPO_ROOT / root).rglob("*.swift"):
+    for path in base.rglob("*"):
+        if not path.is_file() or path.suffix.lstrip(".") not in suffixes:
+            continue
         try:
             text = path.read_text(encoding="utf-8", errors="ignore")
         except OSError:
@@ -323,12 +329,19 @@ def gate_g9() -> GateResult:
     if len(variant_names) != 4:
         problems.append(f"expected 4 icon variants, found {sorted(variant_names)}")
 
-    themes = count_swift_matches(r"case terminalPaper|case oledCockpit|case radarEmerald", "App")
-    covers = count_swift_matches(r"case (paper|leather|linen|canvas|oxblood)", "App")
+    design = "Packages/CockpitDesign/Sources/CockpitDesign"
+    themes = count_matches(r"case (terminalPaper|oledCockpit|radarEmerald)", design)
+    covers = count_matches(r"case (paperNavy|leatherOxblood|linenSand|canvasOlive|boardSlate)", design)
+    inks = count_matches(r"case (midnight|arterial|emerald|amber)\b", design)
+    aircraft = count_matches(r"case (narrowbody|widebody|supersonic|turboprop)", design)
     if themes < 3:
-        problems.append("theme palette enums not found in App sources")
-    if covers < 3:
-        problems.append("passport cover enum not found in App sources")
+        problems.append("theme palette enum not found in CockpitDesign")
+    if covers < 5:
+        problems.append(f"expected 5 passport covers, found {covers}")
+    if inks < 4:
+        problems.append(f"expected 4 stamp inks, found {inks}")
+    if aircraft < 4:
+        problems.append(f"expected 4 aircraft silhouettes, found {aircraft}")
 
     if problems:
         return GateResult("G9", FAIL, "; ".join(problems))
@@ -344,10 +357,14 @@ def gate_g10() -> GateResult:
         joined = "\n".join(path.read_text(encoding="utf-8", errors="ignore") for path in info_plists)
         if "audio" not in joined:
             problems.append("UIBackgroundModes does not include audio")
-    if count_swift_matches(r"AVAudioSourceNode", "App") == 0:
+    if count_matches(r"AVAudioSourceNode", "Packages/AudioHaptics") == 0:
         problems.append("no AVAudioSourceNode procedural synthesis found")
-    if count_swift_matches(r"LiveActivityWindow|eightHour|8 \* 3600|28800", "App") == 0:
+    if count_matches(r"AVAudioSession", "Packages/AudioHaptics") == 0:
+        problems.append("no AVAudioSession configuration found")
+    if count_matches(r"liveActivityMaximumSeconds|8 \* 60 \* 60", "Packages/CockpitDesign") == 0:
         problems.append("no 8-hour Live Activity cap found")
+    if count_matches(r"supportsHaptics|noOpFallbackReason", "Packages/AudioHaptics") == 0:
+        problems.append("no CoreHaptics support probe with a safe fallback")
     if problems:
         return GateResult("G10", FAIL, "; ".join(problems))
     return GateResult("G10", PASS, "audio background mode, procedural synthesis and 8h cap present")
@@ -399,10 +416,15 @@ def gate_g12() -> GateResult:
     if info_text and "ITSAppUsesNonExemptEncryption" not in info_text:
         problems.append("ITSAppUsesNonExemptEncryption is not declared")
 
-    legal_screens = count_swift_matches(r"case (privacy|terms|dataTransparency|licenses|about)\b", "App")
+    legal_screens = count_matches(r"case (privacy|terms|dataTransparency|licenses|about)\b", "App")
     if legal_screens < 5:
-        problems.append("the five in-app legal screens are not implemented yet")
-    if count_swift_matches(r"(?i)aviation safety|not for navigation|simulated", "App") < 2:
+        problems.append("the five in-app legal screens are not wired")
+    disclaimer = count_matches(
+        r"(?i)never use jetbatu for navigation|aviation safety|simulated durations",
+        "App",
+        suffixes=("swift", "xcstrings", "html"),
+    )
+    if disclaimer < 2:
         problems.append("aviation safety disclaimer copy not found in App sources")
 
     if problems:
