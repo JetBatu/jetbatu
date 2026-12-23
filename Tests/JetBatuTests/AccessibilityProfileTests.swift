@@ -8,7 +8,7 @@ final class AccessibilityProfileTests: XCTestCase {
     private static let reportName = "g7-accessibility.json"
 
     private func expect(_ name: String, _ condition: Bool, _ detail: String, file: StaticString = #filePath, line: UInt = #line) {
-        try? ArtifactWriter.appendRecords(
+        _ = try? ArtifactWriter.appendRecords(
             [["name": name, "passed": condition, "detail": detail]],
             key: "checks",
             identity: "name",

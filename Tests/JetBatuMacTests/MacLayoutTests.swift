@@ -17,7 +17,7 @@ final class MacLayoutTests: XCTestCase {
         file: StaticString = #filePath,
         line: UInt = #line
     ) {
-        try? ArtifactWriter.appendRecords(
+        _ = try? ArtifactWriter.appendRecords(
             [["name": name, "passed": condition, "detail": detail]],
             key: "checks",
             identity: "name",
