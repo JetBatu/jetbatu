@@ -33,6 +33,16 @@ exist on a non-Apple host and `FAIL` while the sources are absent, so it can nev
 | G14 | Failure and edge state matrix | Needs CloudKit states and a simulator. |
 | G13 (partial) | Cold start < 1.2 s, cockpit memory < 150 MB | Needs hardware. The search p95 budget **is** verified in release on Linux. |
 
+## Cloud CI findings (first push)
+
+- The GitHub Linux job is **green**: dataset validation, six auditor self-tests, the `AviationCore` suite, and the
+  Linux-executable gate board all passed on a clean clone (run 51293817421, job "AviationCore + auditors (Linux)").
+- The macOS runner image (`macos-15`) ships **Xcode 16.4**, which is *below* the pinned Xcode 27 floor in
+  `CONSTITUTION.md` §3. The Apple build job therefore records `G1 UNVERIFIED: runner Xcode 16.4 < 26` and does not
+  fabricate a build result. G1 becomes attemptable only on a runner image with Xcode 26 or newer.
+- The job also skips until `App/`, `Widgets/`, `Watch/`, or `WatchWidgets/` contain Swift sources, which is the M2/M3
+  deliverable. It is wired to start building automatically the moment those sources are committed.
+
 ## Runtime behaviour never observed
 
 - iOS 16.0 execution of any kind: no iOS 16 simulator was available, so "supports iOS 16" rests on the deployment
