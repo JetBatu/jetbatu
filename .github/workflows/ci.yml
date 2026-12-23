@@ -41,6 +41,7 @@ jobs:
         with:
           name: gates-report-linux
           path: .artifacts/
+          include-hidden-files: true
 
   macos-core:
     name: CloudPersistence + app build (macOS)
@@ -74,18 +75,31 @@ jobs:
           xcodegen generate 2>&1 | tee -a .artifacts/xcodegen.log
       - name: Build iOS (unsigned)
         run: |
+          mkdir -p .artifacts
           set -o pipefail
-          xcodebuild -project JetBatu.xcodeproj -scheme JetBatu \
+          if xcodebuild -project JetBatu.xcodeproj -scheme JetBatu \
             -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee .artifacts/g1-ios.log | tail -40
+            CODE_SIGNING_ALLOWED=NO build > .artifacts/g1-ios.log 2>&1; then
+            tail -5 .artifacts/g1-ios.log
+          else
+            grep -E "(error|warning): " .artifacts/g1-ios.log | sort -u | head -40
+            exit 1
+          fi
       - name: Build macOS (unsigned)
         run: |
+          mkdir -p .artifacts
           set -o pipefail
-          xcodebuild -project JetBatu.xcodeproj -scheme JetBatuMac \
+          if xcodebuild -project JetBatu.xcodeproj -scheme JetBatuMac \
             -destination 'generic/platform=macOS' \
-            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee .artifacts/g1-macos.log | tail -40
+            CODE_SIGNING_ALLOWED=NO build > .artifacts/g1-macos.log 2>&1; then
+            tail -5 .artifacts/g1-macos.log
+          else
+            grep -E "(error|warning): " .artifacts/g1-macos.log | sort -u | head -40
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: macos-evidence
           path: .artifacts/
+          include-hidden-files: true
