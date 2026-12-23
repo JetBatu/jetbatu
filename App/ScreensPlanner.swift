@@ -45,7 +45,7 @@ struct PlannerScreen: View {
                             }
                             .frame(minHeight: 44)
                         }
-                        TextField(Text(key: L10n.plannerSearch), text: $query)
+                        TextField(L10n.string(L10n.plannerSearch), text: $query)
                     }
 
                     Picker(selection: Binding(
