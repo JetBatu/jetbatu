@@ -117,15 +117,19 @@ final class ExportAndWipeTests: XCTestCase {
 
     func testDeleteAllEmptiesEveryEntity() async throws {
         let (stack, log) = try await seededLog()
-        XCTAssertEqual(try await log.entityCounts().total, 5)
+        let beforeWipe = try await log.entityCounts()
+        XCTAssertEqual(beforeWipe.total, 5)
 
         let removed = try await log.deleteAll()
         XCTAssertEqual(removed.total, 5)
         let counts = try await log.entityCounts()
         XCTAssertTrue(counts.isEmpty)
-        XCTAssertNil(try await log.loadProfile())
-        XCTAssertTrue(try await log.stamps().isEmpty)
-        XCTAssertTrue(try await log.sessions().isEmpty)
+        let profileAfterWipe = try await log.loadProfile()
+        let stampsAfterWipe = try await log.stamps()
+        let sessionsAfterWipe = try await log.sessions()
+        XCTAssertNil(profileAfterWipe)
+        XCTAssertTrue(stampsAfterWipe.isEmpty)
+        XCTAssertTrue(sessionsAfterWipe.isEmpty)
         XCTAssertEqual(stack.mode, .localOnly)
     }
 
@@ -153,8 +157,10 @@ final class ExportAndWipeTests: XCTestCase {
 
         let reopened = try await PersistenceStack.make(configuration: .sqlite(at: url))
         let log = FlightLog(stack: reopened)
-        XCTAssertNil(try await log.loadProfile())
-        XCTAssertTrue(try await log.entityCounts().isEmpty)
+        let profileAfterDurableWipe = try await log.loadProfile()
+        let countsAfterDurableWipe = try await log.entityCounts()
+        XCTAssertNil(profileAfterDurableWipe)
+        XCTAssertTrue(countsAfterDurableWipe.isEmpty)
     }
 
     func testExportPayloadEquality() async throws {

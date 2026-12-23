@@ -19,10 +19,10 @@ public actor FlightLog {
     public func entityCounts() async throws -> EntityCounts {
         try await perform { context in
             EntityCounts(
-                pilotProfile: try context.count(for: NSFetchRequest<NSManagedObject>(entityName: EntityName.pilotProfile)),
-                studySubject: try context.count(for: NSFetchRequest<NSManagedObject>(entityName: EntityName.studySubject)),
-                flightSession: try context.count(for: NSFetchRequest<NSManagedObject>(entityName: EntityName.flightSession)),
-                passportStamp: try context.count(for: NSFetchRequest<NSManagedObject>(entityName: EntityName.passportStamp))
+                pilotProfile: try context.count(for: FlightLog.countRequest(EntityName.pilotProfile)),
+                studySubject: try context.count(for: FlightLog.countRequest(EntityName.studySubject)),
+                flightSession: try context.count(for: FlightLog.countRequest(EntityName.flightSession)),
+                passportStamp: try context.count(for: FlightLog.countRequest(EntityName.passportStamp))
             )
         }
     }
@@ -322,6 +322,10 @@ public actor FlightLog {
             }
             return value
         }
+    }
+
+    static func countRequest(_ entity: String) -> NSFetchRequest<NSFetchRequestResult> {
+        NSFetchRequest<NSFetchRequestResult>(entityName: entity)
     }
 
     static func fetchProfile(in context: NSManagedObjectContext) throws -> NSManagedObject? {

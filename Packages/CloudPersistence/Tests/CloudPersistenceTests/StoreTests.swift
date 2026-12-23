@@ -25,7 +25,8 @@ final class StoreTests: XCTestCase {
     func testProfileRoundTrips() async throws {
         let stack = try await PersistenceStack.make(configuration: .inMemory())
         let log = FlightLog(stack: stack)
-        XCTAssertNil(try await log.loadProfile())
+        let initiallyEmpty = try await log.loadProfile()
+        XCTAssertNil(initiallyEmpty)
 
         let profile = PilotProfileDTO.initial(callsign: "Vector One", homeBaseIATA: "LHR")
         try await log.saveProfile(profile)
@@ -47,9 +48,10 @@ final class StoreTests: XCTestCase {
         try await log.saveProfile(profile)
         let counts = try await log.entityCounts()
         XCTAssertEqual(counts.pilotProfile, 1)
-        XCTAssertEqual(try await log.loadProfile()?.callsign, "Vector Two")
-        XCTAssertEqual(try await log.loadProfile()?.themeName, "oledCockpit")
-        XCTAssertEqual(try await log.loadProfile()?.coverIndex, 3)
+        let updated = try await log.loadProfile()
+        XCTAssertEqual(updated?.callsign, "Vector Two")
+        XCTAssertEqual(updated?.themeName, "oledCockpit")
+        XCTAssertEqual(updated?.coverIndex, 3)
     }
 
     func testStudySubjectsAreReplacedAndOrdered() async throws {
@@ -63,7 +65,8 @@ final class StoreTests: XCTestCase {
 
         let replaced = try await log.replaceStudySubjects(["Deep Work", "  "])
         XCTAssertEqual(replaced.count, 1, "blank names must be dropped")
-        XCTAssertEqual(try await log.studySubjects().count, 1)
+        let afterReplace = try await log.studySubjects()
+        XCTAssertEqual(afterReplace.count, 1)
     }
 
     func testSessionLifecycleRecordsAndCompletes() async throws {
@@ -99,8 +102,10 @@ final class StoreTests: XCTestCase {
         )
         XCTAssertEqual(completion.elapsedSeconds, 2_400)
         XCTAssertTrue(completion.isComplete)
-        XCTAssertNil(try await log.openSession())
-        XCTAssertEqual(try await log.sessions().count, 1)
+        let stillOpen = try await log.openSession()
+        XCTAssertNil(stillOpen)
+        let allSessions = try await log.sessions()
+        XCTAssertEqual(allSessions.count, 1)
     }
 
     func testCompletingAnUnknownSessionThrows() async throws {
@@ -147,10 +152,12 @@ final class StoreTests: XCTestCase {
         let stamps = try await log.stamps()
         XCTAssertEqual(stamps.count, 1)
         XCTAssertEqual(stamps.first?.stampSeed, seed)
-        XCTAssertEqual(try await log.entityCounts().passportStamp, 1)
+        let stampCounts = try await log.entityCounts()
+        XCTAssertEqual(stampCounts.passportStamp, 1)
 
         try await log.saveStamp(stamp, startedAt: startedAt)
-        XCTAssertEqual(try await log.stamps().count, 1, "re-stamping must not duplicate")
+        let afterRestamp = try await log.stamps()
+        XCTAssertEqual(afterRestamp.count, 1, "re-stamping must not duplicate")
     }
 
     func testSQLiteStorePersistsAcrossReloads() async throws {
@@ -181,8 +188,10 @@ final class StoreTests: XCTestCase {
 
         let reloaded = try await PersistenceStack.make(configuration: .sqlite(at: url))
         let log = FlightLog(stack: reloaded)
-        XCTAssertNil(try await log.loadProfile())
-        XCTAssertEqual(try await log.entityCounts().flightSession, 0)
+        let afterDestroy = try await log.loadProfile()
+        XCTAssertNil(afterDestroy)
+        let destroyedCounts = try await log.entityCounts()
+        XCTAssertEqual(destroyedCounts.flightSession, 0)
     }
 
     func testSQLiteStoreSurvivesProcessLikeReopen() async throws {
