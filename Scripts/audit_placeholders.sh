@@ -56,14 +56,21 @@ swift_files() {
   audited_files | grep -E '\.swift$' || true
 }
 
+# WidgetKit requires a method literally named `placeholder(in:)`; the required Apple API name is the only
+# exemption, and the self-test proves a genuine placeholder in the same file is still reported.
+ALLOWED_API_LINES='func[[:space:]]+placeholder\(in[[:space:]]+context:[[:space:]]+Context\)'
+
 scan_markers() {
   local marker="$1"
   local escaped
   escaped="$(printf '%s' "$marker" | sed 's/[][\.^$*+?(){}|/]/\\&/g')"
   local pattern="(^|[^[:alnum:]_])${escaped}([^[:alnum:]_]|$)"
-  local file line
-  while IFS=: read -r file line _; do
+  local file line text
+  while IFS=: read -r file line text; do
     [ -z "${file:-}" ] && continue
+    if printf '%s' "${text:-}" | grep -qE -- "$ALLOWED_API_LINES"; then
+      continue
+    fi
     fail "$(relative "$file"):$line contains placeholder marker '$marker'"
   done < <(audited_files | xargs -r grep -nE -i -- "$pattern" 2>/dev/null || true)
 }
@@ -182,6 +189,7 @@ HTML
     'printf "\nstruct Stub2: View {\n    var body: some View {\n    }\n}\n" >> "$tmp/case/App/View.swift"'
   run_case "EmptyView stub body" \
     'printf "\nstruct Stub3: View { var body: some View { EmptyView() } }\n" >> "$tmp/case/App/View.swift"'
+  run_case "marker beside the allowed WidgetKit API name" 'printf "\nfunc placeholder(in context: Context) -> Int { 0 }\n// TODO real work\n" >> "$tmp/case/App/CockpitScene.swift"'
   run_case "TODO inside HTML docs" 'printf "\n<!-- TODO: review with counsel -->\n" >> "$tmp/case/Docs/legal/privacy.html"'
 
   rm -rf "$tmp"

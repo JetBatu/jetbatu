@@ -25,6 +25,7 @@ CATALOG = REPO_ROOT / "App/Assets.xcassets"
 IOS_SET = CATALOG / "AppIcon.appiconset"
 MAC_SET = CATALOG / "AppIcon-macOS.appiconset"
 ALT_DIR = REPO_ROOT / "App/Resources/AltIcons"
+WATCH_SET = REPO_ROOT / "Watch/Assets.xcassets/AppIcon.appiconset"
 
 Color = tuple[int, int, int, int]
 Point = tuple[float, float]
@@ -366,6 +367,20 @@ def mac_file_name(size: str, scale: str) -> str:
     return f"icon-mac-{size}-{scale}.png"
 
 
+def contents_watch() -> dict[str, object]:
+    return {
+        "images": [
+            {
+                "filename": "icon-1024.png",
+                "idiom": "universal",
+                "platform": "watchOS",
+                "size": "1024x1024",
+            }
+        ],
+        "info": {"author": "xcode", "version": 1},
+    }
+
+
 def contents_macos() -> dict[str, object]:
     images: list[dict[str, str]] = []
     for size, scale, _pixels in MAC_MATRIX:
@@ -389,6 +404,7 @@ def build(_root: Path, output_root: Path) -> dict[str, int]:
     ios_dir = output_root / IOS_SET.relative_to(REPO_ROOT)
     mac_dir = output_root / MAC_SET.relative_to(REPO_ROOT)
     alt_dir = output_root / ALT_DIR.relative_to(REPO_ROOT)
+    watch_dir = output_root / WATCH_SET.relative_to(REPO_ROOT)
 
     primary_name = "TerminalPaper"
     ios_names = {f"icon-{pixels}.png" for _idiom, _size, _scale, pixels in IOS_MATRIX}
@@ -408,6 +424,11 @@ def build(_root: Path, output_root: Path) -> dict[str, int]:
     write(mac_dir / "Contents.json", json.dumps(contents_macos(), indent=2).encode() + b"\n")
     written += 1
     pruned += prune_pngs(mac_dir, mac_names)
+
+    write(watch_dir / "icon-1024.png", icon(primary_name, 1024))
+    written += 1
+    write(watch_dir / "Contents.json", json.dumps(contents_watch(), indent=2).encode() + b"\n")
+    written += 1
 
     alt_names: set[str] = set()
     for name in VARIANTS:
@@ -473,6 +494,12 @@ def self_test() -> int:
     check(len(filenames) == len({entry[3] for entry in IOS_MATRIX}), "iOS filenames must be deduplicated by size")
     check(all(entry["idiom"] for entry in index["images"]), "every iOS entry needs an idiom")
     check(contents_macos()["images"][0]["idiom"] == "mac", "macOS entries use the mac idiom")
+    watch_index = contents_watch()
+    check(watch_index["images"][0]["platform"] == "watchOS", "watch entries declare the watchOS platform")
+    check(
+        watch_index["images"][0]["filename"] == "icon-1024.png",
+        "watch entries point at the 1024 marketing icon",
+    )
 
     shutil.rmtree(tmp)
 
@@ -506,6 +533,7 @@ def main(argv: list[str]) -> int:
         if name == "TerminalPaper":
             continue
         print(f"  icon set   : {alternate_set_dir(name).relative_to(REPO_ROOT)}")
+    print(f"  watch      : {WATCH_SET.relative_to(REPO_ROOT)}")
     return 0
 
 

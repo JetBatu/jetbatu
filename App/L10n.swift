@@ -83,6 +83,8 @@ enum L10n {
     static let legalLicensesTitle = "legal.licenses.title"
     static let legalPrivacyTitle = "legal.privacy.title"
     static let legalTermsTitle = "legal.terms.title"
+    static let liveActivityLongHaul = "liveActivity.longHaul"
+    static let liveActivityRemaining = "liveActivity.remaining"
     static let logbookEmpty = "logbook.empty"
     static let logbookNewFlight = "logbook.newFlight"
     static let logbookStamped = "logbook.stamped"
@@ -90,6 +92,11 @@ enum L10n {
     static let logbookSummary = "logbook.summary"
     static let logbookTitle = "logbook.title"
     static let logbookWorldMap = "logbook.worldMap"
+    static let menubarIdle = "menubar.idle"
+    static let menubarLand = "menubar.land"
+    static let menubarOpen = "menubar.open"
+    static let menubarPause = "menubar.pause"
+    static let menubarResume = "menubar.resume"
     static let notificationArrivalBody = "notification.arrival.body"
     static let notificationArrivalTitle = "notification.arrival.title"
     static let onboardingCallsignLabel = "onboarding.callsign.label"
@@ -144,6 +151,8 @@ enum L10n {
     static let settingsSaved = "settings.saved"
     static let settingsStatistics = "settings.statistics"
     static let settingsTitle = "settings.title"
+    static let shortcutNewFlight = "shortcut.newFlight"
+    static let shortcutToggle = "shortcut.toggle"
     static let stampAccessibility = "stamp.accessibility"
     static let stampSave = "stamp.save"
     static let stampSavedFailure = "stamp.savedFailure"
@@ -172,6 +181,30 @@ enum L10n {
     static let themeSystemAutoTitle = "theme.systemAuto.title"
     static let themeTerminalPaperDetail = "theme.terminalPaper.detail"
     static let themeTerminalPaperTitle = "theme.terminalPaper.title"
+    static let watchCockpitTitle = "watch.cockpit.title"
+    static let watchDepart = "watch.depart"
+    static let watchIdle = "watch.idle"
+    static let watchLand = "watch.land"
+    static let watchPause = "watch.pause"
+    static let watchPaused = "watch.paused"
+    static let watchQuickDepartTitle = "watch.quickDepart.title"
+    static let watchResume = "watch.resume"
+    static let watchSummaryFlights = "watch.summary.flights"
+    static let watchSummaryMinutes = "watch.summary.minutes"
+    static let watchSummaryStamps = "watch.summary.stamps"
+    static let watchSummaryTitle = "watch.summary.title"
+    static let watchWidgetCockpitAccessibility = "watchWidget.cockpit.accessibility"
+    static let watchWidgetCockpitTitle = "watchWidget.cockpit.title"
+    static let widgetFlightSummaryDepart = "widget.flightSummary.depart"
+    static let widgetFlightSummaryDescription = "widget.flightSummary.description"
+    static let widgetFlightSummaryIdle = "widget.flightSummary.idle"
+    static let widgetFlightSummaryTitle = "widget.flightSummary.title"
+    static let widgetLongHaulRefresh = "widget.longHaul.refresh"
+    static let widgetPaused = "widget.paused"
+    static let widgetQuickBoardingAction = "widget.quickBoarding.action"
+    static let widgetQuickBoardingDescription = "widget.quickBoarding.description"
+    static let widgetQuickBoardingTitle = "widget.quickBoarding.title"
+    static let widgetTapToBoard = "widget.tapToBoard"
 
     static let allKeys: [String] = [
         "aircraft.narrowbody.title",
@@ -255,6 +288,8 @@ enum L10n {
         "legal.licenses.title",
         "legal.privacy.title",
         "legal.terms.title",
+        "liveActivity.longHaul",
+        "liveActivity.remaining",
         "logbook.empty",
         "logbook.newFlight",
         "logbook.stamped",
@@ -262,6 +297,11 @@ enum L10n {
         "logbook.summary",
         "logbook.title",
         "logbook.worldMap",
+        "menubar.idle",
+        "menubar.land",
+        "menubar.open",
+        "menubar.pause",
+        "menubar.resume",
         "notification.arrival.body",
         "notification.arrival.title",
         "onboarding.callsign.label",
@@ -316,6 +356,8 @@ enum L10n {
         "settings.saved",
         "settings.statistics",
         "settings.title",
+        "shortcut.newFlight",
+        "shortcut.toggle",
         "stamp.accessibility",
         "stamp.save",
         "stamp.savedFailure",
@@ -343,7 +385,31 @@ enum L10n {
         "theme.systemAuto.detail",
         "theme.systemAuto.title",
         "theme.terminalPaper.detail",
-        "theme.terminalPaper.title"
+        "theme.terminalPaper.title",
+        "watch.cockpit.title",
+        "watch.depart",
+        "watch.idle",
+        "watch.land",
+        "watch.pause",
+        "watch.paused",
+        "watch.quickDepart.title",
+        "watch.resume",
+        "watch.summary.flights",
+        "watch.summary.minutes",
+        "watch.summary.stamps",
+        "watch.summary.title",
+        "watchWidget.cockpit.accessibility",
+        "watchWidget.cockpit.title",
+        "widget.flightSummary.depart",
+        "widget.flightSummary.description",
+        "widget.flightSummary.idle",
+        "widget.flightSummary.title",
+        "widget.longHaul.refresh",
+        "widget.paused",
+        "widget.quickBoarding.action",
+        "widget.quickBoarding.description",
+        "widget.quickBoarding.title",
+        "widget.tapToBoard"
     ]
 
     private final class BundleToken {}

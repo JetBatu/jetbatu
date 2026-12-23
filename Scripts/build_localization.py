@@ -193,9 +193,67 @@ COPY: dict[str, str] = {
     "error.datasetMissing": "The airport dataset is missing from the bundle",
     "error.unknownAirport": "Unknown airport: %@",
     "error.openStore": "The store configuration is incomplete",
+    "widget.flightSummary.title": "Flight",
+    "widget.flightSummary.description": "Remaining focus time for the flight in the air.",
+    "widget.flightSummary.idle": "No flight in the air",
+    "widget.flightSummary.depart": "Plan a flight",
+    "widget.quickBoarding.title": "Quick Boarding",
+    "widget.quickBoarding.description": "Board the next flight without opening the app.",
+    "widget.quickBoarding.action": "Depart %d min",
+    "widget.longHaul.refresh": "Long haul active — open JetBatu to refresh",
+    "widget.paused": "Paused",
+    "widget.tapToBoard": "Tap to board",
+    "liveActivity.remaining": "Time to touchdown",
+    "liveActivity.longHaul": "Long-Haul Active — Open JetBatu to refresh cockpit",
+    "watch.cockpit.title": "Cockpit",
+    "watch.quickDepart.title": "Quick Depart",
+    "watch.summary.title": "Today",
+    "watch.idle": "No flight in the air",
+    "watch.paused": "Paused",
+    "watch.pause": "Pause",
+    "watch.resume": "Resume",
+    "watch.land": "Land",
+    "watch.depart": "Depart %d min",
+    "watch.summary.minutes": "%d min focused",
+    "watch.summary.flights": "%d flights",
+    "watch.summary.stamps": "%d stamps",
+    "watchWidget.cockpit.title": "Focus flight",
+    "watchWidget.cockpit.accessibility": "%@ remaining",
+    "menubar.idle": "No flight in the air",
+    "menubar.open": "Open JetBatu",
+    "menubar.pause": "Pause focus",
+    "menubar.resume": "Resume focus",
+    "menubar.land": "Land now",
+    "shortcut.newFlight": "New flight",
+    "shortcut.toggle": "Pause or resume",
 }
 
 IDENTIFIER_PATTERN = re.compile(r"^[a-z][a-zA-Z0-9]*$")
+
+EXTRA_TARGETS: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
+    (
+        "Widgets",
+        "Widgets/Resources/Localizable.xcstrings",
+        "Widgets/WidgetL10n.swift",
+        ("widget.", "liveActivity.", "app.", "planner.minutes", "cockpit.longHaul.", "cockpit.speed.", "menubar."),
+    ),
+    (
+        "Watch",
+        "Watch/Resources/Localizable.xcstrings",
+        "Watch/WatchL10n.swift",
+        ("watch.", "app.", "cockpit.", "planner.", "logbook.", "landing."),
+    ),
+    (
+        "WatchWidgets",
+        "WatchWidgets/Resources/Localizable.xcstrings",
+        "WatchWidgets/WatchWidgetL10n.swift",
+        ("watchWidget.", "app.", "watch.idle"),
+    ),
+)
+
+
+def select_copy(prefixes: tuple[str, ...]) -> dict[str, str]:
+    return {key: value for key, value in COPY.items() if key.startswith(prefixes)}
 
 
 def identifier(key: str) -> str:
@@ -304,6 +362,22 @@ def self_test() -> int:
         check(bool(value.strip()), f"{key} must have English copy")
         check(entry["localizations"]["en"]["stringUnit"]["state"] == "translated", f"{key} must be translated")
 
+    for target, _catalog, _swift, prefixes in EXTRA_TARGETS:
+        subset = select_copy(prefixes)
+        check(bool(subset), f"{target} must select at least one key")
+        check(set(subset) <= set(COPY), f"{target} selection must come from the copy table")
+        subset_document = json.loads(render_catalog(subset))
+        check(subset_document["sourceLanguage"] == "en", f"{target} catalog must stay English")
+        subset_locales = {
+            locale for entry in subset_document["strings"].values() for locale in entry["localizations"]
+        }
+        check(subset_locales == {"en"}, f"{target} catalog must be single-locale, found {sorted(subset_locales)}")
+        subset_identifiers = [identifier(key) for key in subset]
+        check(
+            len(set(subset_identifiers)) == len(subset_identifiers),
+            f"{target} identifiers must be unique",
+        )
+
     swift = render_swift(COPY)
     for key in COPY:
         check(f'"{key}"' in swift, f"swift output must expose {key}")
@@ -344,6 +418,10 @@ def main(argv: list[str]) -> int:
 
     keys, lines = write_outputs(COPY, args.catalog, args.swift)
     print(f"wrote {keys} keys -> {args.catalog.relative_to(REPO_ROOT)}, {lines} lines -> {args.swift.relative_to(REPO_ROOT)}")
+    for target, catalog, swift, prefixes in EXTRA_TARGETS:
+        subset = select_copy(prefixes)
+        write_outputs(subset, REPO_ROOT / catalog, REPO_ROOT / swift)
+        print(f"  {target}: {len(subset)} keys -> {catalog}, {swift}")
     return 0
 
 

@@ -89,17 +89,27 @@ scan_platform_guards() {
 }
 
 scan_available_guards() {
-  local guard="$1"
-  local description="$2"
+  local description="$1"
+  local guard_spec="$2"
   shift 2
-  local needle file line
+  [ "${1:-}" = "--" ] && shift
+  local needle file line start matched guard
+  local -a accepted=()
+  IFS='|' read -r -a accepted <<< "$guard_spec"
   for needle in "$@"; do
     while IFS=: read -r file line _; do
       [ -z "${file:-}" ] && continue
-      local start=$((line - AVAILABLE_WINDOW))
+      start=$((line - AVAILABLE_WINDOW))
       [ "$start" -lt 1 ] && start=1
-      if ! sed -n "${start},${line}p" "$file" | grep -qF -- "$guard"; then
-        fail "$(relative "$file"):$line uses $description ($needle) without '$guard'"
+      matched=0
+      for guard in "${accepted[@]}"; do
+        if sed -n "${start},${line}p" "$file" | grep -qF -- "$guard"; then
+          matched=1
+          break
+        fi
+      done
+      if [ "$matched" -eq 0 ]; then
+        fail "$(relative "$file"):$line uses $description ($needle) without '$guard_spec'"
       fi
     done < <(swift_files | xargs -r grep -nF -- "$needle" 2>/dev/null || true)
   done
@@ -135,9 +145,9 @@ run_audit() {
   scan_core_purity
 
   scan_platform_guards
-  scan_available_guards "if #available(iOS 16.1" "Activity.request" "Activity.request"
-  scan_available_guards "if #available(iOS 17.0" "MKMapConfiguration" "MKMapConfiguration"
-  scan_available_guards "if #available(iOS 17.0" ": AppIntent" ": AppIntent"
+  scan_available_guards "Activity.request" "if #available(iOS 16.1" -- "Activity.request"
+  scan_available_guards "MKMapConfiguration" "if #available(iOS 17.0" -- "MKMapConfiguration"
+  scan_available_guards "AppIntent" "if #available(iOS 17.0|@available(iOS 17.0" -- ": AppIntent"
 
   scan_scene_lifecycle
 }
@@ -201,6 +211,18 @@ func macPresence() -> MenuBarExtra<Text, Text> {
 }
 #endif
 SWIFT
+    cat > "$tmp/clean/App/FocusIntent.swift" <<'SWIFT'
+import AppIntents
+
+@available(iOS 17.0, macOS 14.0, *)
+struct CleanFocusIntent: AppIntent {
+    static var title: LocalizedStringResource { "Focus" }
+
+    func perform() async throws -> some IntentResult {
+        .result()
+    }
+}
+SWIFT
     cat > "$tmp/clean/Packages/AviationCore/Sources/AviationCore/Timer.swift" <<'SWIFT'
 import Foundation
 
@@ -255,6 +277,8 @@ SWIFT
     'printf "\nfunc legacy() { Text(\"x\").onChange(of: 1) { oldValue, newValue in _ = oldValue; _ = newValue } }\n" >> "$tmp/case/App/CockpitScene.swift"'
   run_case "missing scene manifest" \
     'sed -i "/UIApplicationSceneManifest/d" "$tmp/case/project.yml"'
+  run_case "AppIntent without any availability guard" \
+    'printf "\nstruct RogueIntent: AppIntent {}\n" >> "$tmp/case/App/CockpitScene.swift"'
   run_case "ContentUnavailableView" \
     'printf "\nfunc newer() { ContentUnavailableView(\"Empty\", systemImage: \"x\") }\n" >> "$tmp/case/App/CockpitScene.swift"'
 

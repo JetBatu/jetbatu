@@ -34,8 +34,10 @@ jobs:
           python3 Scripts/audit_gates.py --self-test
       - name: AviationCore tests
         run: swift test --package-path Packages/AviationCore
+      - name: SharedFlightState tests
+        run: swift test --package-path Packages/SharedFlightState
       - name: Gate report (Linux-executable gates)
-        run: python3 Scripts/audit_gates.py --gate G0 G2 G3 G5 G6 G15 || true
+        run: python3 Scripts/audit_gates.py --gate G0 G2 G3 G5 G6 G15
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -72,6 +74,10 @@ jobs:
         run: |
           set -o pipefail
           swift test --package-path Packages/AudioHaptics 2>&1 | tee -a .artifacts/audiohaptics-tests.log
+      - name: SharedFlightState tests
+        run: |
+          set -o pipefail
+          swift test --package-path Packages/SharedFlightState 2>&1 | tee -a .artifacts/sharedflightstate-tests.log
       - name: Install xcodegen
         run: brew install xcodegen
       - name: Generate project
@@ -99,6 +105,42 @@ jobs:
             tail -5 .artifacts/g1-macos.log
           else
             grep -E "(error|warning): " .artifacts/g1-macos.log | sort -u | head -40
+            exit 1
+          fi
+      - name: Build widget extension (unsigned)
+        run: |
+          mkdir -p .artifacts
+          set -o pipefail
+          if xcodebuild -project JetBatu.xcodeproj -scheme JetBatuWidgets \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build > .artifacts/g1-widgets.log 2>&1; then
+            tail -5 .artifacts/g1-widgets.log
+          else
+            grep -E "(error|warning): " .artifacts/g1-widgets.log | sort -u | head -40
+            exit 1
+          fi
+      - name: Build watchOS app (unsigned)
+        run: |
+          mkdir -p .artifacts
+          set -o pipefail
+          if xcodebuild -project JetBatu.xcodeproj -scheme JetBatuWatch \
+            -destination 'generic/platform=watchOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build > .artifacts/g1-watch.log 2>&1; then
+            tail -5 .artifacts/g1-watch.log
+          else
+            grep -E "(error|warning): " .artifacts/g1-watch.log | sort -u | head -40
+            exit 1
+          fi
+      - name: Build watch widget extension (unsigned)
+        run: |
+          mkdir -p .artifacts
+          set -o pipefail
+          if xcodebuild -project JetBatu.xcodeproj -scheme JetBatuWatchWidgets \
+            -destination 'generic/platform=watchOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build > .artifacts/g1-watchwidgets.log 2>&1; then
+            tail -5 .artifacts/g1-watchwidgets.log
+          else
+            grep -E "(error|warning): " .artifacts/g1-watchwidgets.log | sort -u | head -40
             exit 1
           fi
       - uses: actions/upload-artifact@v4

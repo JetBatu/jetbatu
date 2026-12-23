@@ -54,6 +54,9 @@ struct RootView: View {
             }
         }
         .modifier(AccessibilityCollector())
+        .onOpenURL { url in
+            environment.handleDeepLink(url)
+        }
         .preferredColorScheme(nil)
     }
 

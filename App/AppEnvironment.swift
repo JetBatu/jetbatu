@@ -3,6 +3,7 @@ import AviationCore
 import CloudPersistence
 import CockpitDesign
 import Foundation
+import SharedFlightState
 import SwiftUI
 
 struct HomeBaseGroup: Identifiable, Equatable {
@@ -40,6 +41,7 @@ final class AppEnvironment: ObservableObject {
     @Published private(set) var deviceProfile = DevicePerformanceProfile.current()
     @Published private(set) var accessibilityProfile = AccessibilityProfile.standard
     @Published private(set) var colorScheme: ColorScheme = .light
+    @Published private(set) var isFocusPaused = false
 
     @Published var callsignDraft = "Pilot"
     @Published var homeBaseDraft = "LHR"
@@ -66,6 +68,8 @@ final class AppEnvironment: ObservableObject {
 
     private var log: FlightLog?
     private var store: AirportStore?
+    private let sharedStore = ActiveFlightAppGroupStore()
+    private var sharedSnapshot: ActiveFlightSnapshot?
 
     static let featuredHomeBases = ["LHR", "JFK", "DXB", "HND", "SYD", "GRU", "JNB", "SIN"]
     static let minuteChoices = [25, 30, 45, 60, 90, 120, 180, 240, 360, 480, 600]
@@ -307,6 +311,9 @@ final class AppEnvironment: ObservableObject {
         do {
             activeSession = try await log.recordSession(session)
             diversions = 0
+            isFocusPaused = false
+            sharedSnapshot = nil
+            publishSharedFlightState()
             if arrivalAlertsEnabled {
                 ArrivalAlerts.scheduleArrival(
                     at: session.targetEndDate,
@@ -335,6 +342,8 @@ final class AppEnvironment: ObservableObject {
             )
             landedSession = completed
             activeSession = nil
+            isFocusPaused = false
+            publishSharedFlightState()
             ArrivalAlerts.cancelArrival()
             applyKeepAwake(false)
             chime.play(.landingTouchdown)
@@ -387,6 +396,27 @@ final class AppEnvironment: ObservableObject {
 
     func dismissMessage() { message = nil }
 
+    func handleDeepLink(_ url: URL) {
+        guard url.scheme == JetBatuDeepLink.scheme else { return }
+        switch url.host {
+        case "flight":
+            stage = activeSession == nil ? .planner : .cockpit
+        case "planner":
+            goToPlanner()
+        case "logbook":
+            goToLogbook()
+        case "settings":
+            goToSettings()
+        case "quick-depart":
+            if let minutes = JetBatuDeepLink.minutes(from: url) {
+                setTargetMinutes(minutes)
+            }
+            goToPlanner()
+        default:
+            break
+        }
+    }
+
     func updateColorScheme(_ scheme: ColorScheme) {
         guard colorScheme != scheme else { return }
         colorScheme = scheme
@@ -407,6 +437,95 @@ final class AppEnvironment: ObservableObject {
     func updateSelection(_ selection: CustomizationSelection) {
         customization = selection
         Task { await persistCustomization() }
+    }
+
+    var activeRemainingSeconds: Int {
+        guard let session = activeSession else { return 0 }
+        if isFocusPaused, let snapshot = sharedSnapshot {
+            return snapshot.remainingSeconds(now: Date())
+        }
+        return max(0, Int(session.targetEndDate.timeIntervalSince(Date())))
+    }
+
+    func pauseFocus() {
+        guard activeSession != nil, !isFocusPaused else { return }
+        isFocusPaused = true
+        publishSharedFlightState()
+    }
+
+    func resumeFocus() {
+        guard activeSession != nil, isFocusPaused else { return }
+        isFocusPaused = false
+        publishSharedFlightState()
+    }
+
+    func toggleFocusPause() {
+        if isFocusPaused {
+            resumeFocus()
+        } else {
+            pauseFocus()
+        }
+    }
+
+    func startNewFlight() {
+        guard activeSession == nil else { return }
+        stage = .planner
+        refreshSuggestions()
+    }
+
+    func landNow() {
+        guard activeSession != nil else { return }
+        let planned = TimeInterval((activeSession?.plannedMinutes ?? 0) * 60)
+        let elapsed = max(0, Int(planned) - activeRemainingSeconds)
+        Task { await land(elapsedSeconds: elapsed) }
+    }
+
+    func reconcileSharedFlightState() {
+        guard activeSession != nil, let stored = sharedStore.load() else { return }
+        guard stored.isPaused != isFocusPaused else { return }
+        isFocusPaused = stored.isPaused
+        sharedSnapshot = stored
+    }
+
+    func publishSharedFlightState() {
+        guard let session = activeSession else {
+            sharedSnapshot = nil
+            sharedStore.clear()
+            #if os(iOS)
+                FlightActivityController.end()
+            #endif
+            publishWatchState()
+            return
+        }
+        let base =
+            sharedSnapshot
+            ?? ActiveFlightSnapshot(
+                originIATA: session.originIATA,
+                destinationIATA: session.destinationIATA,
+                plannedMinutes: session.plannedMinutes,
+                startedAt: session.startedAt,
+                targetEndDate: session.targetEndDate,
+                speedMode: session.speedMode
+            )
+        let snapshot = base.transitioning(toPaused: isFocusPaused, now: Date())
+        sharedSnapshot = snapshot
+        sharedStore.save(snapshot)
+        #if os(iOS)
+            FlightActivityController.sync(snapshot: snapshot)
+        #endif
+        publishWatchState()
+    }
+
+    private func publishWatchState() {
+        #if os(iOS)
+            PhoneWatchSync.shared.publish(
+                snapshot: sharedSnapshot,
+                flights: sessions.count,
+                minutes: sessions.reduce(0) { $0 + $1.elapsedSeconds / 60 },
+                stamps: stamps.count,
+                homeBase: originIATA
+            )
+        #endif
     }
 
     func saveProfileEdits() async {

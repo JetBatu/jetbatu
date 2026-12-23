@@ -41,6 +41,14 @@ final class CockpitModel {
     func progress() -> Double {
         engine.progress(at: clock.now)
     }
+
+    func setPaused(_ paused: Bool) {
+        if paused {
+            engine.pause(at: clock.now)
+        } else {
+            engine.resume(at: clock.now)
+        }
+    }
 }
 
 struct CockpitScreen: View {
@@ -85,6 +93,9 @@ struct CockpitScreen: View {
         }
         .onChange(of: scenePhase) { phase in
             handleScenePhase(phase)
+        }
+        .onChange(of: environment.isFocusPaused) { paused in
+            model?.setPaused(paused)
         }
         .accessibilityIdentifier(AccessibilityIdentifier.cockpitRoot)
     }
@@ -244,6 +255,8 @@ struct CockpitScreen: View {
         case .background, .inactive:
             leftAt = Date()
         case .active:
+            environment.reconcileSharedFlightState()
+            model?.setPaused(environment.isFocusPaused)
             if let leftAt, environment.strictModeEnabled {
                 let away = Date().timeIntervalSince(leftAt)
                 if FocusPolicy.isDiversion(backgroundedSeconds: away, grace: environment.graceSeconds) {
